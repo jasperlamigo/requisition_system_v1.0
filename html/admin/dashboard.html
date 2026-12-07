@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — LEYECO III Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/admin/dashboard.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">LY</div>
+      <div>
+        <div class="brand-title">LEYECO III</div>
+        <div class="brand-sub">Admin Control &amp; User Access</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="themeToggle" class="theme-toggle">🌞 Light Mode</button>
+      <div class="admin-chip">
+        <span class="status-dot"></span>
+        <span id="adminName">System Administrator</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="nav-label">Administration</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-tab="approvals">
+          <span>Account Approvals</span>
+          <span class="pill-count" id="sidebarPendingCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="active-users">
+          <span>Active Users &amp; Roles</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="requisitions">
+          <span>Requisition Pipeline</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <span class="eyebrow">Administrator Access</span>
+          <h1>Account Approval &amp; Role Assignment</h1>
+          <p>Review newly registered staff accounts, assign system roles, and manage active access.</p>
+        </div>
+        <button type="button" id="refreshUsersBtn" class="secondary-btn">Refresh List</button>
+      </div>
+
+      <div id="adminMessage" class="alert-banner hidden"></div>
+
+      <!-- KPI Summary Cards -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Pending Approval</span>
+          <strong class="stat-value" id="statPending">0</strong>
+          <small>Awaiting admin activation</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Active Accounts</span>
+          <strong class="stat-value" id="statActive">0</strong>
+          <small>Enabled with assigned roles</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Deactivated / Rejected</span>
+          <strong class="stat-value" id="statInactive">0</strong>
+          <small>Restricted from portal</small>
+        </div>
+      </section>
+
+      <!-- Search & Department Filter -->
+      <section class="toolbar">
+        <input
+          type="text"
+          id="userSearch"
+          class="search-input"
+          placeholder="Search by name, email, or department..."
+        />
+        <select id="deptFilter" class="filter-select">
+          <option value="">All Departments</option>
+          <option value="Finance">Finance</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Procurement">Procurement</option>
+          <option value="Warehouse">Warehouse</option>
+          <option value="BAC">BAC</option>
+          <option value="Administration">Administration</option>
+        </select>
+      </section>
+
+      <!-- Pending Accounts Card -->
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Pending Staff Registrations</h2>
+          <span class="panel-hint">Assign a role before approving</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Staff Member</th>
+                <th>Department</th>
+                <th>Registered</th>
+                <th>Assign Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pendingUsersBody">
+              <tr>
+                <td colspan="5" class="empty-cell">Loading pending accounts...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Active & Managed Users Card -->
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Active &amp; Managed Users</h2>
+          <span class="panel-hint">Update role or toggle account status</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Staff Member</th>
+                <th>Department</th>
+                <th>Current Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="managedUsersBody">
+              <tr>
+                <td colspan="5" class="empty-cell">Loading user directory...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../js/admin/dashboard.js"></script>
+</body>
+</html>

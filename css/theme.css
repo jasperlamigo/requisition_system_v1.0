@@ -1,0 +1,31 @@
+:root {
+  --bg: #eef2f9;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-solid: #ffffff;
+  --text: #0b132b;
+  --text-muted: #5c6b89;
+  --border: rgba(15, 23, 42, 0.09);
+  --primary: #1d4ed8;
+  --primary-2: #0284c7;
+  --accent: #f59e0b;
+  --showcase-bg: radial-gradient(circle at top right, #1e40af 0%, #0f172a 58%, #070b19 100%);
+  --shadow-lg: 0 30px 70px -15px rgba(15, 23, 42, 0.18), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+  --input-bg: #f8fafc;
+  --grid-line: rgba(29, 78, 216, 0.05);
+}
+
+[data-theme="dark"] {
+  --bg: #050811;
+  --surface: rgba(15, 23, 42, 0.84);
+  --surface-solid: #0f172a;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.14);
+  --primary: #3b82f6;
+  --primary-2: #38bdf8;
+  --accent: #fbbf24;
+  --showcase-bg: radial-gradient(circle at top right, #1d4ed8 0%, #0b1120 55%, #030712 100%);
+  --shadow-lg: 0 30px 70px -15px rgba(0, 0, 0, 0.75), 0 0 1px 1px rgba(255, 255, 255, 0.08);
+  --input-bg: #162033;
+  --grid-line: rgba(56, 189, 248, 0.05);
+}

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pending Approvals Queue — LEYECO III Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">LY</div>
+      <div>
+        <div class="brand-title">LEYECO III</div>
+        <div class="brand-sub">Internal Approval Queue</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="themeToggle" class="theme-toggle">🌞 Light Mode</button>
+      <div class="user-chip">
+        <span class="status-dot"></span>
+        <span id="approverRoleBadge">Department Head / Approver</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="nav-label">Approval Chain</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-stage="all">
+          <span>Pending Approvals</span>
+          <span class="pill-count" id="pendingQueueCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-stage="Department Head">
+          <span>Dept / Section Head</span>
+        </button>
+        <button type="button" class="nav-item" data-stage="Budget Officer">
+          <span>Budget Officer</span>
+        </button>
+        <button type="button" class="nav-item" data-stage="Auditor">
+          <span>Auditor Review</span>
+        </button>
+        <button type="button" class="nav-item" data-stage="General Manager">
+          <span>General Manager (Final)</span>
+        </button>
+      </nav>
+
+      <div class="chain-note">
+        <strong>Workflow Rule</strong>
+        <p>Approve forwards the request to the next signatory. Disapprove returns it to the requestor with a comment.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <span class="eyebrow">Internal Approval Chain</span>
+          <h1>Pending Approvals Queue</h1>
+          <p>Review requisitions, inspect requested items, and approve or return with remarks.</p>
+        </div>
+        <select id="stageFilter" class="filter-select">
+          <option value="">All Approval Stages</option>
+          <option value="Department Head">Department Head</option>
+          <option value="Budget Officer">Budget Officer</option>
+          <option value="Auditor">Auditor</option>
+          <option value="General Manager">General Manager</option>
+        </select>
+      </div>
+
+      <div id="queueBanner" class="alert-banner hidden"></div>
+
+      <!-- Summary Strip -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Awaiting My Action</span>
+          <strong class="stat-value" id="statAwaiting">0</strong>
+          <small>Requires signature / review</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Approved Today</span>
+          <strong class="stat-value" id="statApproved">0</strong>
+          <small>Forwarded to next stage</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Disapproved / Returned</span>
+          <strong class="stat-value" id="statDisapproved">0</strong>
+          <small>Sent back with comment</small>
+        </div>
+      </section>
+
+      <!-- Search Bar -->
+      <section class="toolbar">
+        <input
+          type="text"
+          id="queueSearch"
+          class="search-input"
+          placeholder="Search control no., requestor, department, or purpose..."
+        />
+      </section>
+
+      <!-- Pending Approvals Table Card -->
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Requisitions for Review</h2>
+          <span class="panel-hint">Click Inspect to view items before approving or disapproving</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Control No.</th>
+                <th>Requestor &amp; Dept</th>
+                <th>Purpose &amp; Items</th>
+                <th>Current Stage</th>
+                <th>Est. Amount</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Inspection & Decision Drawer / Card -->
+      <section class="panel-card hidden" id="reviewCard">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow" id="reviewStageLabel">STAGE REVIEW</span>
+            <h2 id="reviewTitle">Requisition Details</h2>
+          </div>
+          <button type="button" id="closeReviewBtn" class="ghost-3d-btn">Close</button>
+        </div>
+
+        <div class="review-meta-grid" id="reviewMeta"></div>
+
+        <div class="table-wrap review-items-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item Description</th>
+                <th>Unit</th>
+                <th>Qty</th>
+                <th>Est. Unit Cost</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="reviewItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="field-group decision-comment-box">
+          <label for="decisionComment">Approver Remarks / Disapproval Comment (Required if Disapproving)</label>
+          <textarea
+            id="decisionComment"
+            rows="2"
+            placeholder="Add notes or explain why the requisition is returned to the requestor..."
+          ></textarea>
+        </div>
+
+        <div class="decision-actions">
+          <button type="button" id="disapproveBtn" class="danger-3d-btn">Disapprove &amp; Return</button>
+          <button type="button" id="approveBtn" class="primary-3d-btn">Approve &amp; Forward</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../js/approvals/queue.js"></script>
+</body>
+</html>

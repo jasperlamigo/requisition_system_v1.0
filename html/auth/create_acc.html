@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEYECO Requisition System — Create Account</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/auth/index.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" title="LEYECO Logo">
+        <!-- <img src="../../assets/leyeco-logo.png" alt="LEYECO Logo" /> -->
+        <span>LY</span>
+      </div>
+      <div>
+        <div>LEYECO</div>
+        <small style="display:block; font-size:0.72rem; font-weight:500; color:var(--text-muted);">Requisition Management System</small>
+      </div>
+    </div>
+
+    <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">
+      <span id="themeIcon">🌙</span>
+      <span id="themeLabel">Dark Mode</span>
+    </button>
+  </header>
+
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <!-- Left Showcase Panel -->
+      <div class="auth-showcase">
+        <div>
+          <div class="showcase-top">
+            <span class="coop-pill"><span class="pulse-dot"></span> New User Onboarding</span>
+          </div>
+          <h1>Join your team's <span>digital workflow.</span></h1>
+          <p>Set up your LEYECO employee account, choose your department and role, and start submitting or reviewing requisitions.</p>
+        </div>
+
+        <div class="status-bento">
+          <div class="bento-header">
+            <span>Role Access Guide</span>
+            <span>v1.0</span>
+          </div>
+          <div class="bento-steps">
+            <div class="bento-item">
+              <strong>Requester</strong>
+              <small>My Requisition</small>
+            </div>
+            <div class="bento-item">
+              <strong>Approver</strong>
+              <small>Dept Review</small>
+            </div>
+            <div class="bento-item">
+              <strong>Admin</strong>
+              <small>System Control</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Form Panel -->
+      <div class="auth-form-area">
+        <div class="form-header">
+          <h2>Create Account</h2>
+          <p>Fill out your details below to register.</p>
+        </div>
+
+        <div id="authMessage" class="auth-message hidden"></div>
+
+        <form id="createAccForm">
+          <div class="input-group">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="Juan Dela Cruz" required />
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label for="regDepartment">Department</label>
+              <select id="regDepartment" required>
+                <option value="Technical / Engineering">Technical / Engineering</option>
+                <option value="IT">IT Department</option>
+                <option value="Finance">Finance</option>
+                <option value="Admin">Admin</option>
+                <option value="Operations">Operations</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label for="regRole">Role</label>
+              <select id="regRole" required>
+                <option value="requester" selected>Requester</option>
+                <option value="approver">Approver</option>
+                <option value="super_admin">Super Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regEmail">Work Email</label>
+            <input type="email" id="regEmail" placeholder="juan@leyeco.com" required />
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label for="regPassword">Password</label>
+              <div class="password-box">
+                <input type="password" id="regPassword" placeholder="Create password" required />
+                <button type="button" class="toggle-pass" data-target="regPassword">Show</button>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="regConfirmPassword">Confirm Password</label>
+              <div class="password-box">
+                <input type="password" id="regConfirmPassword" placeholder="Confirm password" required />
+                <button type="button" class="toggle-pass" data-target="regConfirmPassword">Show</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn">Create Account & Enter →</button>
+
+          <p class="switch-hint">
+            May account na? <a href="index.html">Back to Sign In</a>
+          </p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../js/auth/create_acc.js"></script>
+</body>
+</html>
