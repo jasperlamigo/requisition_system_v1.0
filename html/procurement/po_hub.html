@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Procurement Hub &amp; Purchase Orders — LEYECO III Requisition System</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/procurement/po_hub.css" />
+</head>
+
+<body data-user-name="Lorna Mercado" data-user-role="Purchaser" data-user-dept="Procurement">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <header class="topbar no-print">
+        <div class="brand">
+            <div class="brand-badge">LY</div>
+            <div>
+                <div class="brand-title">LEYECO III</div>
+                <div class="brand-sub">Procurement Hub &amp; Purchase Orders</div>
+            </div>
+        </div>
+
+        <div class="topbar-actions"></div>
+    </header>
+
+    <div class="app-layout layout-single-col">
+        <main class="main-content">
+            <!-- DEDICATED PROCUREMENT MENU VIEW -->
+            <section class="panel-card hidden no-print" id="poMenuSection">
+                <div class="panel-head">
+                    <div>
+                        <span class="eyebrow">Phase 5 • Procurement</span>
+                        <h2>Procurement Hub Menu</h2>
+                        <span class="panel-hint">Choose a Purchase Order queue filter below</span>
+                    </div>
+                </div>
+
+                <div class="menu-hub-grid">
+                    <button type="button" class="menu-option-card" data-filter="all">
+                        <div class="menu-option-top">
+                            <strong>Finalized AOC Queue</strong>
+                            <span class="pill-count" id="readyPoCount">0</span>
+                        </div>
+                        <small>View all finalized Abstracts of Canvass and issued POs.</small>
+                    </button>
+
+                    <button type="button" class="menu-option-card" data-filter="generated">
+                        <div class="menu-option-top">
+                            <strong>Issued Purchase Orders</strong>
+                            <span class="menu-badge">Issued</span>
+                        </div>
+                        <small>Preview, print, or email issued Purchase Orders.</small>
+                    </button>
+
+                    <button type="button" class="menu-option-card" data-filter="pending">
+                        <div class="menu-option-top">
+                            <strong>For PO Generation</strong>
+                            <span class="menu-badge">Action Needed</span>
+                        </div>
+                        <small>Generate official POs for awarded winning suppliers.</small>
+                    </button>
+                </div>
+
+                <div class="workflow-note">
+                    <strong>PO Procedure</strong>
+                    <small>1. Select finalized AOC &rarr; 2. Generate PO per supplier &rarr; 3. Print or Email PO PDF &rarr; 4. Forward to Warehouse</small>
+                </div>
+            </section>
+
+            <!-- ACTIVE PROCUREMENT VIEW -->
+            <div id="poActiveView" class="view-section">
+            <div class="page-header no-print">
+                <div>
+                    <span class="eyebrow">Phase 5 • Procurement</span>
+                    <h1 id="poViewTitle">Purchase Order (PO) Hub</h1>
+                    <p>Generate official Purchase Orders for winning suppliers from finalized Abstracts of Canvass.</p>
+                </div>
+                <button type="button" id="openMenuBtn" class="ghost-3d-btn">&#9776; Menu</button>
+            </div>
+
+            <div id="poBanner" class="alert-banner hidden no-print"></div>
+
+            <!-- Summary Strip -->
+            <section class="stats-grid no-print">
+                <div class="stat-card">
+                    <span class="stat-label">Ready for PO</span>
+                    <strong class="stat-value" id="statReadyPo">0</strong>
+                    <small>Finalized AOC awaiting PO</small>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Generated POs</span>
+                    <strong class="stat-value" id="statIssuedPo">0</strong>
+                    <small>Ready for supplier release</small>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Total Awarded Value</span>
+                    <strong class="stat-value" id="statTotalAward">₱0.00</strong>
+                    <small>Across winning bids</small>
+                </div>
+            </section>
+
+            <!-- Finalized AOC / PO Queue Table -->
+            <section class="panel-card no-print">
+                <div class="panel-head">
+                    <h2>Finalized AOC &amp; Supplier Awards</h2>
+                    <input type="text" id="poSearch" class="mini-search"
+                        placeholder="Search REQ no., PO no., or supplier..." />
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Control / PO No.</th>
+                                <th>Winning Supplier</th>
+                                <th>Department &amp; Purpose</th>
+                                <th>Awarded Total</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="poQueueBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Printable Purchase Order Document Preview -->
+            <section class="panel-card po-sheet hidden" id="poDocumentSection">
+                <div class="po-sheet-toolbar no-print">
+                    <div>
+                        <span class="eyebrow">Official Document Preview</span>
+                        <h2 id="poPreviewHeading">Purchase Order Document</h2>
+                    </div>
+                    <div class="decision-actions">
+                        <button type="button" id="emailSupplierBtn" class="ghost-3d-btn">Send via Email</button>
+                        <button type="button" id="printPoBtn" class="primary-3d-btn">Print Purchase Order</button>
+                        <button type="button" id="closePoPreviewBtn" class="ghost-3d-btn">Close</button>
+                    </div>
+                </div>
+
+                <div class="printable-paper" id="printablePoPaper">
+                    <div class="paper-header">
+                        <div>
+                            <h3>LEYTE III ELECTRIC COOPERATIVE, INC. (LEYECO III)</h3>
+                            <p>Tunga, Leyte • Procurement &amp; Logistics Department</p>
+                        </div>
+                        <div class="paper-po-box">
+                            <span>PURCHASE ORDER</span>
+                            <strong id="docPoNumber">PO-2026-001</strong>
+                            <small id="docPoDate">Date: Dec 07, 2026</small>
+                        </div>
+                    </div>
+
+                    <div class="paper-meta-grid">
+                        <div class="paper-box">
+                            <small>TO SUPPLIER:</small>
+                            <strong id="docSupplierName">—</strong>
+                            <div id="docSupplierTerms" class="muted-line">—</div>
+                        </div>
+                        <div class="paper-box">
+                            <small>REFERENCE REQUISITION:</small>
+                            <strong id="docReqControl">—</strong>
+                            <div id="docReqDept" class="muted-line">—</div>
+                        </div>
+                    </div>
+
+                    <table class="paper-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Item Description &amp; Brand</th>
+                                <th>Unit</th>
+                                <th>Qty</th>
+                                <th>Unit Price</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="docItemsBody"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" style="text-align:right;"><strong>GRAND TOTAL:</strong></td>
+                                <td><strong id="docGrandTotal">₱0.00</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="paper-signatures">
+                        <div class="sig-block">
+                            <div class="sig-line"></div>
+                            <strong>Procurement Officer</strong>
+                            <small>Prepared By</small>
+                        </div>
+                        <div class="sig-block">
+                            <div class="sig-line"></div>
+                            <strong>General Manager</strong>
+                            <small>Approved By</small>
+                        </div>
+                        <div class="sig-block">
+                            <div class="sig-line"></div>
+                            <strong>Supplier Representative</strong>
+                            <small>Conforme / Date</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../js/components/print_modal.js"></script>
+    <script src="../../js/components/user_popover.js"></script>
+    <script src="../../js/procurement/po_hub.js"></script>
+</body>
+
+</html>

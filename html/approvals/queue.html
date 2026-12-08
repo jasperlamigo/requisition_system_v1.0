@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/approvals/queue.css" />
 </head>
-<body>
+<body data-user-name="Approvals Queue Supervisor" data-user-role="Approvals Queue" data-user-dept="Administration">
   <div class="bg-orb orb-1"></div>
   <div class="bg-orb orb-2"></div>
 
@@ -20,57 +20,87 @@
       </div>
     </div>
 
-    <div class="topbar-actions">
-      <button type="button" id="themeToggle" class="theme-toggle">🌞 Light Mode</button>
-      <div class="user-chip">
-        <span class="status-dot"></span>
-        <span id="approverRoleBadge">Department Head / Approver</span>
-      </div>
-    </div>
+    <div class="topbar-actions"></div>
   </header>
 
-  <div class="app-layout">
-    <aside class="sidebar">
-      <div class="nav-label">Approval Chain</div>
-      <nav class="nav-list">
-        <button type="button" class="nav-item active" data-stage="all">
-          <span>Pending Approvals</span>
-          <span class="pill-count" id="pendingQueueCount">0</span>
-        </button>
-        <button type="button" class="nav-item" data-stage="Department Head">
-          <span>Dept / Section Head</span>
-        </button>
-        <button type="button" class="nav-item" data-stage="Budget Officer">
-          <span>Budget Officer</span>
-        </button>
-        <button type="button" class="nav-item" data-stage="Auditor">
-          <span>Auditor Review</span>
-        </button>
-        <button type="button" class="nav-item" data-stage="General Manager">
-          <span>General Manager (Final)</span>
-        </button>
-      </nav>
-
-      <div class="chain-note">
-        <strong>Workflow Rule</strong>
-        <p>Approve forwards the request to the next signatory. Disapprove returns it to the requestor with a comment.</p>
-      </div>
-    </aside>
-
+  <div class="app-layout layout-single-col">
     <main class="main-content">
+      <!-- DEDICATED MENU VIEW -->
+      <section class="panel-card hidden" id="queueMenuSection">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Approval Chain</span>
+            <h2>Approvals Queue Menu</h2>
+            <span class="panel-hint">Select a stage filter to inspect pending requisitions</span>
+          </div>
+        </div>
+
+        <div class="menu-hub-grid">
+          <button type="button" class="menu-option-card" data-stage="all">
+            <div class="menu-option-top">
+              <strong>All Pending Approvals</strong>
+              <span class="pill-count" id="pendingQueueCount">0</span>
+            </div>
+            <small>View all requisitions across every internal approval stage.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-stage="Department Head">
+            <div class="menu-option-top">
+              <strong>Dept / Section Head</strong>
+              <span class="menu-badge">Stage 1</span>
+            </div>
+            <small>Filter queue to Department Head endorsements.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-stage="Budget Officer">
+            <div class="menu-option-top">
+              <strong>Budget Officer</strong>
+              <span class="menu-badge">Stage 2</span>
+            </div>
+            <small>Filter queue to Budget Officer reviews.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-stage="Auditor">
+            <div class="menu-option-top">
+              <strong>Auditor Review</strong>
+              <span class="menu-badge">Stage 3</span>
+            </div>
+            <small>Filter queue to Internal Auditor clearances.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-stage="General Manager">
+            <div class="menu-option-top">
+              <strong>General Manager (Final)</strong>
+              <span class="menu-badge">Stage 4</span>
+            </div>
+            <small>Filter queue to final General Manager approvals.</small>
+          </button>
+        </div>
+
+        <div class="chain-note">
+          <strong>Workflow Rule</strong>
+          <p>Approve forwards the request to the next signatory. Disapprove returns it to the requestor with a comment.</p>
+        </div>
+      </section>
+
+      <!-- ACTIVE QUEUE VIEW -->
+      <div id="queueActiveView" class="view-section">
       <div class="page-header">
         <div>
           <span class="eyebrow">Internal Approval Chain</span>
           <h1>Pending Approvals Queue</h1>
           <p>Review requisitions, inspect requested items, and approve or return with remarks.</p>
         </div>
-        <select id="stageFilter" class="filter-select">
-          <option value="">All Approval Stages</option>
-          <option value="Department Head">Department Head</option>
-          <option value="Budget Officer">Budget Officer</option>
-          <option value="Auditor">Auditor</option>
-          <option value="General Manager">General Manager</option>
-        </select>
+        <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+          <select id="stageFilter" class="filter-select">
+            <option value="">All Approval Stages</option>
+            <option value="Department Head">Department Head</option>
+            <option value="Budget Officer">Budget Officer</option>
+            <option value="Auditor">Auditor</option>
+            <option value="General Manager">General Manager</option>
+          </select>
+          <button type="button" id="openMenuBtn" class="ghost-3d-btn">&#9776; Menu</button>
+        </div>
       </div>
 
       <div id="queueBanner" class="alert-banner hidden"></div>
@@ -169,9 +199,11 @@
           <button type="button" id="approveBtn" class="primary-3d-btn">Approve &amp; Forward</button>
         </div>
       </section>
+      </div>
     </main>
   </div>
 
+  <script src="../../js/components/user_popover.js"></script>
   <script src="../../js/approvals/queue.js"></script>
 </body>
 </html>

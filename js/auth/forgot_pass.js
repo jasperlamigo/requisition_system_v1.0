@@ -33,6 +33,9 @@ function setButtonLoading(btn, isLoading, loadingText, idleText) {
   btn.textContent = isLoading ? loadingText : idleText;
 }
 
+const EYE_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+const EYE_OFF_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+
 // Show / hide password fields
 document.querySelectorAll('.toggle-pass').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -40,7 +43,8 @@ document.querySelectorAll('.toggle-pass').forEach((btn) => {
     if (!input) return;
     const isPassword = input.type === 'password';
     input.type = isPassword ? 'text' : 'password';
-    btn.textContent = isPassword ? 'Hide' : 'Show';
+    btn.innerHTML = isPassword ? EYE_OFF_ICON_SVG : EYE_ICON_SVG;
+    btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
   });
 });
 
@@ -87,7 +91,7 @@ if (requestCodeForm) {
 
     const email = fpEmailInput ? fpEmailInput.value.trim() : '';
     if (!email) {
-      showMessage('Ilagay muna ang iyong work email.', true);
+      showMessage('Ilagay muna ang iyong email.', true);
       if (fpEmailInput) fpEmailInput.focus();
       return;
     }
@@ -132,7 +136,7 @@ if (backToEmailBtn) {
     if (resetPassForm) resetPassForm.classList.add('hidden');
     if (requestCodeForm) requestCodeForm.classList.remove('hidden');
     if (fpSubtitle) {
-      fpSubtitle.textContent = 'Enter your work email to receive a password reset code.';
+      fpSubtitle.textContent = 'Enter your email to receive a password reset code.';
     }
     if (fpEmailInput) fpEmailInput.focus();
   });

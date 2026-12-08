@@ -1,157 +1,492 @@
-const themeToggle = document.getElementById('themeToggle');
-const itemsTableBody = document.getElementById('itemsTableBody');
-const addItemRowBtn = document.getElementById('addItemRowBtn');
-const clearFormBtn = document.getElementById('clearFormBtn');
-const requisitionForm = document.getElementById('requisitionForm');
-const requisitionsBody = document.getElementById('requisitionsBody');
-const reqBanner = document.getElementById('reqBanner');
-const reqGrandTotal = document.getElementById('reqGrandTotal');
-const reqSearch = document.getElementById('reqSearch');
+(function () {
+  'use strict';
 
-let submittedRequisitions = [];
+  const Store = window.LeyecoRequisitionStore;
+  const renderForm = window.renderFmPur05Form;
 
-function getSavedTheme() {
-  return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
-}
-
-function applyTheme(theme) {
-  const normalized = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', normalized);
-  document.body.setAttribute('data-theme', normalized);
-  localStorage.setItem('leyeco_theme', normalized);
-  localStorage.setItem('theme', normalized);
-  if (themeToggle) {
-    themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
-  }
-}
-
-applyTheme(getSavedTheme());
-themeToggle?.addEventListener('click', () => {
-  const current = document.body.getAttribute('data-theme') || 'light';
-  applyTheme(current === 'light' ? 'dark' : 'light');
-});
-
-function formatPeso(amount) {
-  return `₱${Number(amount || 0).toLocaleString('en-PH', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })}`;
-}
-
-function recalculateTotals() {
-  let grandTotal = 0;
-  itemsTableBody.querySelectorAll('.item-row').forEach((row) => {
-    const qty = parseFloat(row.querySelector('.item-qty')?.value || 0);
-    const cost = parseFloat(row.querySelector('.item-cost')?.value || 0);
-    const sub = Math.max(0, qty) * Math.max(0, cost);
-    grandTotal += sub;
-    const subCell = row.querySelector('.item-subtotal');
-    if (subCell) subCell.textContent = formatPeso(sub);
-  });
-  if (reqGrandTotal) reqGrandTotal.textContent = formatPeso(grandTotal);
-  return grandTotal;
-}
-
-function createItemRow() {
-  const tr = document.createElement('tr');
-  tr.className = 'item-row';
-  tr.innerHTML = `
-    <td><input type="text" class="item-desc" placeholder="Item description" required /></td>
-    <td><input type="text" class="item-unit" placeholder="unit" required /></td>
-    <td><input type="number" class="item-qty" min="1" value="1" required /></td>
-    <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
-    <td class="item-subtotal">₱0.00</td>
-    <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
-  `;
-  return tr;
-}
-
-addItemRowBtn?.addEventListener('click', () => {
-  itemsTableBody.appendChild(createItemRow());
-  recalculateTotals();
-});
-
-itemsTableBody?.addEventListener('input', (e) => {
-  if (e.target.classList.contains('item-qty') || e.target.classList.contains('item-cost')) {
-    recalculateTotals();
-  }
-});
-
-itemsTableBody?.addEventListener('click', (e) => {
-  if (e.target.classList.contains('btn-remove-row')) {
-    const rows = itemsTableBody.querySelectorAll('.item-row');
-    if (rows.length > 1) {
-      e.target.closest('tr').remove();
-      recalculateTotals();
-    }
-  }
-});
-
-clearFormBtn?.addEventListener('click', () => {
-  requisitionForm.reset();
-  itemsTableBody.innerHTML = '';
-  itemsTableBody.appendChild(createItemRow());
-  recalculateTotals();
-});
-
-function renderRequisitionsTable() {
-  const q = (reqSearch?.value || '').trim().toLowerCase();
-  const rows = submittedRequisitions.filter(
-    (r) =>
-      !q ||
-      r.controlNo.toLowerCase().includes(q) ||
-      r.purpose.toLowerCase().includes(q) ||
-      r.department.toLowerCase().includes(q)
-  );
-
-  document.getElementById('totalReqBadge').textContent = submittedRequisitions.length;
-  document.getElementById('statPendingReq').textContent = submittedRequisitions.length;
-
-  if (!rows.length) {
-    requisitionsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">No matching requisitions found.</td></tr>`;
+  if (!Store || !renderForm) {
+    console.error('Required FM-PUR-05 modules are not loaded.');
     return;
   }
 
-  requisitionsBody.innerHTML = rows
-    .map(
-      (r) => `
-      <tr>
-        <td><strong>${r.controlNo}</strong></td>
-        <td>
-          <div>${r.purpose}</div>
-          <small style="color: var(--text-muted);">${r.department}</small>
-        </td>
-        <td>${r.approver}</td>
-        <td>${formatPeso(r.total)}</td>
-        <td><span class="status-pill">${r.status}</span></td>
-      </tr>`
-    )
-    .join('');
-}
+  const workspaceHeading = document.getElementById('workspaceHeading');
+  const workspaceSubheading = document.getElementById('workspaceSubheading');
+  const openMenuBtn = document.getElementById('openMenuBtn');
 
-requisitionForm?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const department = document.getElementById('reqDepartment').value;
-  const approver = document.getElementById('reqApprover').value;
-  const purpose = document.getElementById('reqPurpose').value.trim();
-  const total = recalculateTotals();
+  const createRequisitionSection = document.getElementById('createRequisitionSection');
+  const menuHubSection = document.getElementById('menuHubSection');
+  const trackerSection = document.getElementById('trackerSection');
+  const trackerTitle = document.getElementById('trackerTitle');
+  const trackerHint = document.getElementById('trackerHint');
 
-  const controlNo = `REQ-${new Date().getFullYear()}-${String(submittedRequisitions.length + 1).padStart(3, '0')}`;
-  submittedRequisitions.unshift({
-    controlNo,
-    department,
-    approver,
-    purpose,
-    total,
-    status: 'Pending Approval'
+  const reqRequestorNameInput = document.getElementById('reqRequestorName');
+  const itemsTableBody = document.getElementById('itemsTableBody');
+  const addItemRowBtn = document.getElementById('addItemRowBtn');
+  const clearFormBtn = document.getElementById('clearFormBtn');
+  const requisitionForm = document.getElementById('requisitionForm');
+  const requisitionsBody = document.getElementById('requisitionsBody');
+  const reqBanner = document.getElementById('reqBanner');
+  const reqGrandTotal = document.getElementById('reqGrandTotal');
+  const reqSearch = document.getElementById('reqSearch');
+
+  // Signature Pad (`Requested by`)
+  const requestorSigCanvas = document.getElementById('requestorSigCanvas');
+  const clearReqSigBtn = document.getElementById('clearReqSigBtn');
+  const requestorSigPad = Store.createSignaturePad(requestorSigCanvas);
+
+  // Live FM-PUR-05 Preview Modal
+  const fmFormModal = document.getElementById('fmFormModal');
+  const fmModalTitle = document.getElementById('fmModalTitle');
+  const fmModalFormContainer = document.getElementById('fmModalFormContainer');
+  const fmModalRemarksBox = document.getElementById('fmModalRemarksBox');
+  const closeFmModalBtn = document.getElementById('closeFmModalBtn');
+  const printFmBtn = document.getElementById('printFmBtn');
+
+  let activeView = 'create';
+  let lastNonMenuView = 'create';
+  let activeModalReqId = null;
+
+  const VIEW_META = {
+    create: {
+      heading: 'Create Official Requisition Form (FM-PUR-05)',
+      subheading: 'Submit material, equipment, or service requests with your live e-signature.',
+    },
+    menu: {
+      heading: 'Requisition Menu',
+      subheading: 'Choose an option below to open Create Requisition or inspect status queues.',
+    },
+    pending: {
+      heading: 'Pending Approval',
+      subheading: 'Track ongoing requisitions currently moving through the internal signatory chain.',
+      title: 'Pending Approval Requisitions',
+      hint: 'Ongoing requests with live cross-tab FM-PUR-05 signatory updates',
+      empty: 'No pending approval requisitions found.',
+    },
+    returned: {
+      heading: 'Returned / Disapproved',
+      subheading: 'Inspect remarks from approvers on returned or disapproved requisitions.',
+      title: 'Returned / Disapproved Requisitions',
+      hint: 'Requests returned with approver comments for revision or review',
+      empty: 'No returned or disapproved requisitions.',
+    },
+    approved: {
+      heading: 'Approved / Ready for BAC',
+      subheading: 'View requisitions cleared by the General Manager and ready for BAC Canvassing.',
+      title: 'Approved / Ready for BAC Requisitions',
+      hint: 'Completed FM-PUR-05 forms signed by the General Manager',
+      empty: 'No approved requisitions ready for BAC yet.',
+    },
+    history: {
+      heading: 'Requisition History',
+      subheading: 'Complete log of all submitted, ongoing, returned, and approved FM-PUR-05 requisitions.',
+      title: 'Requisition History (All Records)',
+      hint: 'Search across all submitted requisitions and inspect official FM-PUR-05 signatures',
+      empty: 'No requisition history records found.',
+    },
+  };
+
+  /* --------------------------------------------------------------------------
+   * Identity Sync
+   * ----------------------------------------------------------------------- */
+  function loadCurrentRequestorIdentity() {
+    let defaultName = document.body.dataset.userName || 'Juan Dela Cruz';
+    try {
+      const user = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
+      if (user && (user.full_name || user.name)) {
+        defaultName = user.full_name || user.name;
+      }
+    } catch (e) {
+      // ignore invalid JSON
+    }
+    if (reqRequestorNameInput) {
+      reqRequestorNameInput.value = defaultName;
+    }
+  }
+
+  window.addEventListener('leyeco:user-updated', loadCurrentRequestorIdentity);
+
+  /* --------------------------------------------------------------------------
+   * Helpers
+   * ----------------------------------------------------------------------- */
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function formatPeso(amount) {
+    return `₱${Number(amount || 0).toLocaleString('en-PH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+
+  function showBanner(el, msg, isError = false) {
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden', 'error');
+    if (isError) el.classList.add('error');
+  }
+
+  function countSignedSlots(req) {
+    const sigs = req.signatories || {};
+    return Object.values(sigs).filter((s) => s && s.signature_data_url).length;
+  }
+
+  function classifyStatus(status) {
+    if (status === 'Approved' || status === 'Completed') return 'approved';
+    if (status === 'Returned' || status === 'Disapproved') return 'returned';
+    return 'pending';
+  }
+
+  /* --------------------------------------------------------------------------
+   * Single-View Swapping (`create`, `menu`, `pending`, `returned`, `approved`, `history`)
+   * ----------------------------------------------------------------------- */
+  function setActiveView(view) {
+    activeView = VIEW_META[view] ? view : 'create';
+    if (activeView !== 'menu') {
+      lastNonMenuView = activeView;
+    }
+    const meta = VIEW_META[activeView];
+
+    if (workspaceHeading) workspaceHeading.textContent = meta.heading;
+    if (workspaceSubheading) workspaceSubheading.textContent = meta.subheading;
+
+    const isCreate = activeView === 'create';
+    const isMenu = activeView === 'menu';
+    const isTracker = !isCreate && !isMenu;
+
+    createRequisitionSection?.classList.toggle('hidden', !isCreate);
+    menuHubSection?.classList.toggle('hidden', !isMenu);
+    trackerSection?.classList.toggle('hidden', !isTracker);
+
+    if (openMenuBtn) {
+      openMenuBtn.classList.remove('hidden');
+      openMenuBtn.classList.toggle('active', isMenu);
+      openMenuBtn.setAttribute('aria-expanded', isMenu ? 'true' : 'false');
+    }
+
+    const highlightedView = isMenu ? lastNonMenuView : activeView;
+    document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === highlightedView);
+    });
+
+    if (isCreate) {
+      requestAnimationFrame(() => requestorSigPad?.resize());
+    } else if (isTracker) {
+      if (trackerTitle) trackerTitle.textContent = meta.title;
+      if (trackerHint) trackerHint.textContent = meta.hint;
+    }
+
+    renderRequisitionsTable();
+  }
+
+  openMenuBtn?.addEventListener('click', () => {
+    if (activeView === 'menu') {
+      setActiveView(lastNonMenuView || 'create');
+    } else {
+      setActiveView('menu');
+    }
   });
 
-  reqBanner.textContent = `UI Preview: Requisition ${controlNo} added to tracker.`;
-  reqBanner.classList.remove('hidden');
+  document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+  });
 
-  renderRequisitionsTable();
-  clearFormBtn.click();
-});
+  /* --------------------------------------------------------------------------
+   * Dynamic Items Table
+   * ----------------------------------------------------------------------- */
+  function recalculateTotals() {
+    let grandTotal = 0;
+    itemsTableBody?.querySelectorAll('.item-row').forEach((row) => {
+      const qty = parseFloat(row.querySelector('.item-qty')?.value || 0);
+      const cost = parseFloat(row.querySelector('.item-cost')?.value || 0);
+      const sub = Math.max(0, qty) * Math.max(0, cost);
+      grandTotal += sub;
+      const subCell = row.querySelector('.item-subtotal');
+      if (subCell) subCell.textContent = formatPeso(sub);
+    });
+    if (reqGrandTotal) reqGrandTotal.textContent = formatPeso(grandTotal);
+    return grandTotal;
+  }
 
-reqSearch?.addEventListener('input', renderRequisitionsTable);
-recalculateTotals();
+  function createItemRow() {
+    const tr = document.createElement('tr');
+    tr.className = 'item-row';
+    tr.innerHTML = `
+      <td><input type="text" class="item-desc" placeholder="Item description / specs" required /></td>
+      <td><input type="text" class="item-unit" placeholder="unit" required /></td>
+      <td><input type="number" class="item-qty" min="1" value="1" required /></td>
+      <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
+      <td><input type="text" class="item-remarks" placeholder="Optional note" /></td>
+      <td class="item-subtotal">₱0.00</td>
+      <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
+    `;
+    return tr;
+  }
+
+  addItemRowBtn?.addEventListener('click', () => {
+    itemsTableBody.appendChild(createItemRow());
+    recalculateTotals();
+  });
+
+  itemsTableBody?.addEventListener('input', (e) => {
+    if (e.target.classList.contains('item-qty') || e.target.classList.contains('item-cost')) {
+      recalculateTotals();
+    }
+  });
+
+  itemsTableBody?.addEventListener('click', (e) => {
+    if (e.target.classList.contains('btn-remove-row')) {
+      const rows = itemsTableBody.querySelectorAll('.item-row');
+      if (rows.length > 1) {
+        e.target.closest('tr').remove();
+        recalculateTotals();
+      }
+    }
+  });
+
+  clearReqSigBtn?.addEventListener('click', () => {
+    requestorSigPad?.clear();
+  });
+
+  clearFormBtn?.addEventListener('click', () => {
+    requisitionForm?.reset();
+    loadCurrentRequestorIdentity();
+    if (itemsTableBody) {
+      itemsTableBody.innerHTML = '';
+      itemsTableBody.appendChild(createItemRow());
+    }
+    requestorSigPad?.clear();
+    recalculateTotals();
+  });
+
+  /* --------------------------------------------------------------------------
+   * Render Badges, Filtered Table & Live FM-PUR-05 Modal
+   * ----------------------------------------------------------------------- */
+  function renderRequisitionsTable() {
+    const allReqs = Store.getRequisitions();
+    const pendingReqs = allReqs.filter((r) => classifyStatus(r.status) === 'pending');
+    const returnedReqs = allReqs.filter((r) => classifyStatus(r.status) === 'returned');
+    const approvedReqs = allReqs.filter((r) => classifyStatus(r.status) === 'approved');
+
+    const pendingBadge = document.getElementById('pendingReqBadge');
+    const returnedBadge = document.getElementById('returnedReqBadge');
+    const approvedBadge = document.getElementById('approvedReqBadge');
+    const historyBadge = document.getElementById('historyReqBadge');
+
+    if (pendingBadge) pendingBadge.textContent = pendingReqs.length;
+    if (returnedBadge) returnedBadge.textContent = returnedReqs.length;
+    if (approvedBadge) approvedBadge.textContent = approvedReqs.length;
+    if (historyBadge) historyBadge.textContent = allReqs.length;
+
+    if (activeView === 'create' || activeView === 'menu' || !requisitionsBody) return;
+
+    const bucket =
+      activeView === 'history'
+        ? allReqs
+        : activeView === 'returned'
+          ? returnedReqs
+          : activeView === 'approved'
+            ? approvedReqs
+            : pendingReqs;
+
+    const q = (reqSearch?.value || '').trim().toLowerCase();
+    const filtered = bucket.filter(
+      (r) =>
+        !q ||
+        (r.rf_control_no || '').toLowerCase().includes(q) ||
+        (r.purpose || '').toLowerCase().includes(q) ||
+        (r.department || '').toLowerCase().includes(q) ||
+        (r.requestor || '').toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) {
+      const emptyMsg = VIEW_META[activeView]?.empty || 'No requisitions found.';
+      requisitionsBody.innerHTML = `<tr><td colspan="6" class="empty-cell">${escapeHtml(emptyMsg)}</td></tr>`;
+      return;
+    }
+
+    requisitionsBody.innerHTML = filtered
+      .map((r) => {
+        const total = Store.computeRequisitionTotal(r);
+        const signedCount = countSignedSlots(r);
+        const bucketKey = classifyStatus(r.status);
+        const pillClass = bucketKey === 'approved' ? 'approved' : bucketKey === 'returned' ? 'returned' : '';
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(r.rf_control_no)}</strong>
+              <div><small style="color: var(--text-muted);">${escapeHtml(r.date)}</small></div>
+            </td>
+            <td>
+              <div>${escapeHtml(r.purpose)}</div>
+              <small style="color: var(--text-muted);">${escapeHtml(r.department)} &bull; ${escapeHtml(r.requestor)}</small>
+            </td>
+            <td>${escapeHtml(r.current_stage)}</td>
+            <td><strong>${formatPeso(total)}</strong></td>
+            <td>
+              <span class="status-pill ${pillClass}">${escapeHtml(r.status)}</span>
+              <span class="sig-progress-text">${signedCount} / 6 signed on FM-PUR-05</span>
+            </td>
+            <td>
+              <button type="button" class="ghost-3d-btn" data-open-fm-id="${r.id}">
+                View Official Form (FM-PUR-05)
+              </button>
+            </td>
+          </tr>`;
+      })
+      .join('');
+  }
+
+  function openFmModal(reqId) {
+    const req = Store.getRequisitionById(reqId);
+    if (!req) return;
+
+    activeModalReqId = req.id;
+    if (fmModalTitle) {
+      fmModalTitle.textContent = `Official Requisition Form (FM-PUR-05) — ${req.rf_control_no}`;
+    }
+
+    renderForm(fmModalFormContainer, req);
+
+    const history = req.approval_history || [];
+    if (fmModalRemarksBox) {
+      if (history.length) {
+        fmModalRemarksBox.classList.remove('hidden');
+        fmModalRemarksBox.innerHTML = `
+          <strong>Live Signatory &amp; Remarks Audit Trail</strong>
+          ${history
+            .map(
+              (h) => `
+            <div class="fm-remark-line">
+              <span><strong>${escapeHtml(h.approverName)}</strong> (${escapeHtml(h.role)}) — ${escapeHtml(h.action)}</span>
+              <small style="color: var(--text-muted);">${escapeHtml(h.timestamp)}</small>
+              ${h.remarks ? `<div style="width: 100%; color: var(--text-muted);">Remarks: ${escapeHtml(h.remarks)}</div>` : ''}
+            </div>`
+            )
+            .join('')}
+        `;
+      } else {
+        fmModalRemarksBox.classList.add('hidden');
+      }
+    }
+
+    fmFormModal?.classList.remove('hidden');
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-fm-id]');
+    if (!btn) return;
+    openFmModal(Number(btn.dataset.openFmId));
+  });
+
+  closeFmModalBtn?.addEventListener('click', () => {
+    fmFormModal?.classList.add('hidden');
+    activeModalReqId = null;
+  });
+
+  let fmModalDownOnBackdrop = false;
+  fmFormModal?.addEventListener('pointerdown', (e) => {
+    fmModalDownOnBackdrop = e.target === fmFormModal;
+  });
+  fmFormModal?.addEventListener('click', (e) => {
+    if (fmModalDownOnBackdrop && e.target === fmFormModal) {
+      fmFormModal.classList.add('hidden');
+      activeModalReqId = null;
+    }
+    fmModalDownOnBackdrop = false;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && fmFormModal && !fmFormModal.classList.contains('hidden')) {
+      fmFormModal.classList.add('hidden');
+      activeModalReqId = null;
+    }
+  });
+
+  printFmBtn?.addEventListener('click', () => {
+    if (window.LeyecoPrintModal) {
+      window.LeyecoPrintModal.openPrintModal('#fmModalFormContainer .fm-pur-05-sheet');
+    } else {
+      window.print();
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+   * Form Submission with Live `Requested by` Signature
+   * ----------------------------------------------------------------------- */
+  requisitionForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const requestorName = (reqRequestorNameInput?.value || '').trim();
+    const department = document.getElementById('reqDepartment')?.value || '';
+    const purpose = (document.getElementById('reqPurpose')?.value || '').trim();
+
+    if (!requestorName || !department || !purpose) {
+      showBanner(reqBanner, 'Kumpletuhin ang Requestor Name, Department, at Purpose bago mag-submit.', true);
+      return;
+    }
+
+    if (!requestorSigPad || requestorSigPad.isEmpty()) {
+      showBanner(reqBanner, 'Mangyaring pumirma muna sa Requested By Signature Pad bago i-submit ang FM-PUR-05.', true);
+      requestorSigCanvas?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const items = [];
+    itemsTableBody?.querySelectorAll('.item-row').forEach((row) => {
+      const description = row.querySelector('.item-desc')?.value.trim() || '';
+      const unit = row.querySelector('.item-unit')?.value.trim() || '';
+      const qty = parseFloat(row.querySelector('.item-qty')?.value || 1);
+      const est_unit_cost = parseFloat(row.querySelector('.item-cost')?.value || 0);
+      const remarks = row.querySelector('.item-remarks')?.value.trim() || '';
+      if (description) {
+        items.push({ qty, unit, description, est_unit_cost, remarks });
+      }
+    });
+
+    if (!items.length) {
+      showBanner(reqBanner, 'Maglagay ng kahit isang item sa requisition form.', true);
+      return;
+    }
+
+    const created = Store.createRequisition({
+      requestorName,
+      department,
+      purpose,
+      items,
+      signatureDataUrl: requestorSigPad.toDataURL(),
+    });
+
+    clearFormBtn?.click();
+    renderRequisitionsTable();
+
+    showBanner(
+      reqBanner,
+      `Requisition ${created.rf_control_no} na-submit na! Ang iyong pirma ay nakalagay na sa FM-PUR-05 at ipinadala sa Department Head.`
+    );
+
+    openFmModal(created.id);
+  });
+
+  /* --------------------------------------------------------------------------
+   * Live Cross-Tab Sync (`storage` event)
+   * ----------------------------------------------------------------------- */
+  Store.subscribeToStorage(() => {
+    renderRequisitionsTable();
+    if (activeModalReqId && fmFormModal && !fmFormModal.classList.contains('hidden')) {
+      openFmModal(activeModalReqId);
+    }
+  });
+
+  reqSearch?.addEventListener('input', renderRequisitionsTable);
+  window.addEventListener('resize', () => requestorSigPad?.resize());
+
+  loadCurrentRequestorIdentity();
+  recalculateTotals();
+  setActiveView('create');
+})();

@@ -92,7 +92,7 @@
 
         <form id="loginForm">
           <div class="input-group">
-            <label for="loginEmail">Work Email</label>
+            <label for="loginEmail">Email</label>
             <input type="email" id="loginEmail" placeholder="name@leyeco.com" required />
           </div>
 
@@ -100,16 +100,25 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
                 <label for="loginPassword" style="margin-bottom:0;">Password</label>
                 <a href="./forgot_pass.html" style="font-size:0.8rem; font-weight:600; color:var(--primary); text-decoration:none;">
-                Forgot Password?
+                Forgot Password
                 </a>
             </div>
             <div class="password-box">
                 <input type="password" id="loginPassword" placeholder="Enter your password" required>
-                <button type="button" class="toggle-pass" id="togglePass">Show</button>
+                <button type="button" class="toggle-pass" id="togglePass" data-target="loginPassword" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
             </div>
             </div>
 
           <button type="submit" class="primary-btn">Sign In to Portal →</button>
+
+          <button type="button" id="openQuickViewBtn" class="ghost-3d-btn quick-view-btn">
+            Quick View Accounts
+          </button>
 
           <p class="switch-hint">
             Wala pang account? <a href="create_acc.html">Create Account</a>
@@ -143,17 +152,41 @@
         <div class="input-group">
           <label for="socialRole">Role</label>
           <select id="socialRole">
-            <option value="requester" selected>Requester</option>
-            <option value="approver">Approver</option>
-            <option value="super_admin">Super Admin</option>
+            <option value="Requestor" selected>Requestor</option>
+            <option value="Department Head">Department Head</option>
+            <option value="Warehouse Section Head">Warehouse Section Head (Inventory Check)</option>
+            <option value="Budget Officer">Budget Officer</option>
+            <option value="Auditor">Auditor</option>
+            <option value="General Manager">General Manager</option>
+            <option value="Approvals Queue">Approvals Queue (All Stages)</option>
+            <option value="BAC Secretary">BAC Secretary</option>
+            <option value="BAC Member">BAC Member</option>
+            <option value="Purchaser">Purchaser</option>
+            <option value="Warehouse Head">Warehouse Head (Receiving)</option>
+            <option value="Admin">Admin</option>
           </select>
         </div>
       </div>
 
       <div class="modal-actions">
-        <button type="button" id="cancelSocialBtn" class="ghost-btn">Cancel</button>
-        <button type="button" id="confirmSocialBtn" class="primary-btn">Continue →</button>
+        <button type="button" id="cancelSocialBtn" class="ghost-btn">&larr; Back</button>
+        <button type="button" id="confirmSocialBtn" class="primary-btn modal-continue-btn">Continue →</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Quick View Accounts Modal with Hover Login History -->
+  <div id="quickViewModal" class="modal-backdrop hidden">
+    <div class="modal-card quick-view-modal-card" role="dialog" aria-modal="true" aria-labelledby="quickViewTitle">
+      <div class="quick-view-head">
+        <div>
+          <h3 id="quickViewTitle">Quick View Accounts</h3>
+          <p>Hover an account to inspect login history. Click to fill email only (password required).</p>
+        </div>
+        <button type="button" id="closeQuickViewBtn" class="ghost-3d-btn">&larr; Back</button>
+      </div>
+
+      <div class="quick-accounts-grid" id="demoAccountsGrid"></div>
     </div>
   </div>
 

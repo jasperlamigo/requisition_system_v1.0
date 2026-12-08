@@ -6,8 +6,9 @@
   <title>Requestor Dashboard — LEYECO III Requisition System</title>
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/requestor/dashboard.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
 </head>
-<body>
+<body data-user-name="Juan Dela Cruz" data-user-role="Requestor" data-user-dept="Engineering">
   <div class="bg-orb orb-1"></div>
   <div class="bg-orb orb-2"></div>
 
@@ -16,105 +17,59 @@
       <div class="brand-badge">LY</div>
       <div>
         <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">Requestor &amp; Requisition Portal</div>
+        <div class="brand-sub">Requestor &amp; Official FM-PUR-05 Portal</div>
       </div>
     </div>
 
-    <div class="topbar-actions">
-      <button type="button" id="themeToggle" class="theme-toggle">🌞 Light Mode</button>
-      <div class="user-chip">
-        <span class="status-dot"></span>
-        <span id="requestorName">Staff Requestor</span>
-      </div>
-    </div>
+    <!-- Topbar User Pill & Hover Profile Card (Dark/Light Mode, Settings, Log Out) -->
+    <div class="topbar-actions"></div>
   </header>
 
-  <div class="req-layout">
-    <aside class="sidebar">
-      <div class="nav-label">Requisition Menu</div>
-      <nav class="nav-list">
-        <button type="button" class="nav-item active" data-view="dashboard">
-          <span>My Requisitions</span>
-          <span class="pill-count" id="totalReqBadge">0</span>
-        </button>
-        <button type="button" class="nav-item" data-view="create">
-          <span>+ Create Requisition</span>
-        </button>
-        <button type="button" class="nav-item" data-view="archive">
-          <span>Completed / Archive</span>
-        </button>
-      </nav>
-
-      <div class="workflow-mini">
-        <div class="workflow-mini-title">Approval Flow</div>
-        <small>1. Requestor Submit</small>
-        <small>2. Section / Dept Head</small>
-        <small>3. Budget / Audit / GM</small>
-        <small>4. BAC &rarr; PO &rarr; Warehouse</small>
-      </div>
-    </aside>
-
+  <div class="req-layout single-column">
     <main class="main-content">
       <div class="page-header">
         <div>
-          <span class="eyebrow">Staff Requestor Workspace</span>
-          <h1>Requisition Dashboard &amp; Form</h1>
-          <p>Submit material, equipment, or service requests and track live approval status.</p>
+          <span class="eyebrow">Staff Requestor Workspace • FM-PUR-05</span>
+          <h1 id="workspaceHeading">Create Official Requisition Form (FM-PUR-05)</h1>
+          <p id="workspaceSubheading">Submit material, equipment, or service requests with your live e-signature.</p>
         </div>
-        <button type="button" id="openCreateBtn" class="primary-3d-btn">+ New Requisition</button>
+        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
       </div>
 
       <div id="reqBanner" class="alert-banner hidden"></div>
 
-      <!-- Real-Time Status Cards -->
-      <section class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Pending Approval</span>
-          <strong class="stat-value" id="statPendingReq">0</strong>
-          <small>In Dept / Budget / BAC queue</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Returned / Disapproved</span>
-          <strong class="stat-value" id="statReturnedReq">0</strong>
-          <small>Needs revision or review</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Completed / Delivered</span>
-          <strong class="stat-value" id="statCompletedReq">0</strong>
-          <small>Logged &amp; archived</small>
-        </div>
-      </section>
-
-      <!-- Create Requisition Form Card -->
+      <!-- VIEW 1 (DEFAULT): Create Official Requisition Form (FM-PUR-05) — Full-width, no sidebar menu beside it -->
       <section class="panel-card" id="createRequisitionSection">
         <div class="panel-head">
-          <h2>Create Requisition Form</h2>
-          <span class="panel-hint">Fill out items, quantities, purpose, and approver</span>
+          <div>
+            <h2>Create Official Requisition Form (FM-PUR-05)</h2>
+            <span class="panel-hint">Fill out items, purpose, and affix your Requested by live e-signature</span>
+          </div>
         </div>
 
         <form id="requisitionForm" class="req-form">
           <div class="form-grid-2">
             <div class="field-group">
+              <label for="reqRequestorName">Requested By (Printed Name)</label>
+              <input
+                type="text"
+                id="reqRequestorName"
+                placeholder="e.g., Juan Dela Cruz"
+                required
+              />
+            </div>
+
+            <div class="field-group">
               <label for="reqDepartment">Requesting Department</label>
               <select id="reqDepartment" required>
                 <option value="">-- Select Department --</option>
-                <option value="Finance">Finance</option>
                 <option value="Engineering">Engineering</option>
+                <option value="Finance">Finance</option>
+                <option value="IT">IT</option>
                 <option value="Procurement">Procurement</option>
                 <option value="Warehouse">Warehouse</option>
                 <option value="BAC">BAC</option>
                 <option value="Administration">Administration</option>
-              </select>
-            </div>
-
-            <div class="field-group">
-              <label for="reqApprover">Recommended Approver</label>
-              <select id="reqApprover" required>
-                <option value="">-- Select Section / Dept Head --</option>
-                <option value="Section Head">Section Head</option>
-                <option value="Department Head">Department Head</option>
-                <option value="Budget Officer">Budget Officer</option>
-                <option value="General Manager">General Manager</option>
               </select>
             </div>
           </div>
@@ -140,10 +95,11 @@
               <table class="data-table items-table">
                 <thead>
                   <tr>
-                    <th>Item Description</th>
+                    <th>Description / Specifications</th>
                     <th>Unit</th>
                     <th>Qty</th>
                     <th>Est. Unit Cost</th>
+                    <th>Remarks</th>
                     <th>Subtotal</th>
                     <th>Remove</th>
                   </tr>
@@ -151,7 +107,7 @@
                 <tbody id="itemsTableBody">
                   <tr class="item-row">
                     <td>
-                      <input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Transformer" required />
+                      <input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Conductor Wire" required />
                     </td>
                     <td>
                       <input type="text" class="item-unit" placeholder="ream / pc / box" required />
@@ -161,6 +117,9 @@
                     </td>
                     <td>
                       <input type="number" class="item-cost" min="0" step="0.01" value="0.00" required />
+                    </td>
+                    <td>
+                      <input type="text" class="item-remarks" placeholder="Optional note" />
                     </td>
                     <td class="item-subtotal">&#8369;0.00</td>
                     <td>
@@ -177,22 +136,94 @@
             </div>
           </div>
 
+          <!-- Requestor Live Signature Pad (`Requested by`) -->
+          <div class="req-sig-block">
+            <div class="req-sig-head">
+              <div>
+                <strong>Requested By — Live E-Signature (Required)</strong>
+                <small>Your signature will appear directly above your name on FM-PUR-05</small>
+              </div>
+              <button type="button" id="clearReqSigBtn" class="ghost-3d-btn">Clear Signature</button>
+            </div>
+            <canvas id="requestorSigCanvas" class="req-sig-canvas"></canvas>
+          </div>
+
           <div class="form-actions">
             <button type="button" id="clearFormBtn" class="ghost-3d-btn">Clear Form</button>
-            <button type="submit" class="primary-3d-btn">Submit Requisition</button>
+            <button type="submit" class="primary-3d-btn">Sign &amp; Submit Requisition</button>
           </div>
         </form>
       </section>
 
-      <!-- Requisition Tracker Table -->
-      <section class="panel-card">
+      <!-- VIEW 2: DEDICATED REQUISITION MENU VIEW -->
+      <section class="panel-card hidden" id="menuHubSection">
         <div class="panel-head">
-          <h2>My Submitted Requisitions</h2>
+          <div>
+            <h2>Requisition Menu</h2>
+            <span class="panel-hint">Select a view to create a new FM-PUR-05 form or inspect requisition status</span>
+          </div>
+        </div>
+
+        <div class="menu-hub-grid">
+          <button type="button" class="menu-option-card" data-view="create">
+            <div class="menu-option-top">
+              <strong>Create Requisition</strong>
+              <span class="menu-badge primary">FM-PUR-05</span>
+            </div>
+            <small>Open the Create Official Requisition Form with live e-signature pad.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="pending">
+            <div class="menu-option-top">
+              <strong>Pending Approval</strong>
+              <span class="pill-count" id="pendingReqBadge">0</span>
+            </div>
+            <small>Track ongoing requests in the internal signatory chain.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="returned">
+            <div class="menu-option-top">
+              <strong>Returned / Disapproved</strong>
+              <span class="pill-count warn" id="returnedReqBadge">0</span>
+            </div>
+            <small>Inspect approver remarks on returned requisitions.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="approved">
+            <div class="menu-option-top">
+              <strong>Approved / Ready for BAC</strong>
+              <span class="pill-count success" id="approvedReqBadge">0</span>
+            </div>
+            <small>View requisitions cleared by the General Manager.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="history">
+            <div class="menu-option-top">
+              <strong>Requisition History</strong>
+              <span class="pill-count" id="historyReqBadge">0</span>
+            </div>
+            <small>Search all submitted and processed FM-PUR-05 records.</small>
+          </button>
+        </div>
+
+        <div class="workflow-mini" style="margin-top: 1.25rem;">
+          <div class="workflow-mini-title">FM-PUR-05 Signatory Flow</div>
+          <small>1. Requested by (Requestor) &rarr; 2. Recommending Approval (Dept Head) &rarr; 3. Inventory Checked (Warehouse) &rarr; 4. Budget Approved (Budget Officer) &rarr; 5. Checked by (Internal Auditor) &rarr; 6. Approved By (General Manager)</small>
+        </div>
+      </section>
+
+      <!-- VIEW 3: STATUS / HISTORY TRACKER VIEW -->
+      <section class="panel-card hidden" id="trackerSection">
+        <div class="panel-head">
+          <div>
+            <h2 id="trackerTitle">Pending Approval</h2>
+            <span class="panel-hint" id="trackerHint">Ongoing requests in the signatory chain with live FM-PUR-05 updates</span>
+          </div>
           <input
             type="text"
             id="reqSearch"
             class="mini-search"
-            placeholder="Search control no. or purpose..."
+            placeholder="Search RF control no., dept, or purpose..."
           />
         </div>
 
@@ -200,16 +231,17 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Control No.</th>
+                <th>RF Control No.</th>
                 <th>Purpose &amp; Dept</th>
-                <th>Approver Stage</th>
+                <th>Current Stage</th>
                 <th>Total Est.</th>
-                <th>Status</th>
+                <th>Status &amp; Signatures</th>
+                <th>Official Form</th>
               </tr>
             </thead>
             <tbody id="requisitionsBody">
               <tr>
-                <td colspan="5" class="empty-cell">No requisitions yet. Use the form above to create one.</td>
+                <td colspan="6" class="empty-cell">No requisitions found.</td>
               </tr>
             </tbody>
           </table>
@@ -218,6 +250,30 @@
     </main>
   </div>
 
+  <!-- LIVE OFFICIAL FM-PUR-05 PREVIEW MODAL -->
+  <div id="fmFormModal" class="fm-modal-backdrop hidden">
+    <div class="fm-modal-dialog">
+      <div class="fm-modal-toolbar">
+        <div>
+          <span class="eyebrow">Live Electronic Form Preview</span>
+          <h3 id="fmModalTitle">Official Requisition Form (FM-PUR-05)</h3>
+        </div>
+        <div class="fm-modal-actions">
+          <button type="button" id="printFmBtn" class="ghost-3d-btn">Print FM-PUR-05</button>
+          <button type="button" id="closeFmModalBtn" class="primary-3d-btn">&larr; Back</button>
+        </div>
+      </div>
+
+      <div id="fmModalFormContainer"></div>
+
+      <div id="fmModalRemarksBox" class="fm-remarks-summary hidden"></div>
+    </div>
+  </div>
+
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/print_modal.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
   <script src="../../js/requestor/dashboard.js"></script>
 </body>
 </html>
