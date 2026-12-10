@@ -1116,11 +1116,7 @@
   });
 
   printFmPreviewBtn?.addEventListener('click', () => {
-    if (window.LeyecoPrintModal) {
-      window.LeyecoPrintModal.openPrintModal('#fmPreviewContainer .fm-pur-05-sheet');
-    } else {
-      window.print();
-    }
+    window.print();
   });
 
   document.addEventListener('click', (e) => {
@@ -1137,11 +1133,7 @@
   });
 
   printReviewFmBtn?.addEventListener('click', () => {
-    if (window.LeyecoPrintModal) {
-      window.LeyecoPrintModal.openPrintModal('#fmReviewContainer .fm-pur-05-sheet');
-    } else {
-      window.print();
-    }
+    window.print();
   });
 
   /* --------------------------------------------------------------------------

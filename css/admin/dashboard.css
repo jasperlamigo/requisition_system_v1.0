@@ -335,8 +335,50 @@ body::before {
 .panel-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
   margin-bottom: 0.9rem;
+}
+
+.panel-head-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.admin-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.mini-search {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.52rem 0.78rem;
+  font-size: 0.84rem;
+  font-family: inherit;
+  min-width: 210px;
+}
+
+.pill-count.warn {
+  background: #d97706;
+}
+
+.pill-count.success {
+  background: #16a34a;
+}
+
+.menu-option-card.active {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 14px 28px -8px rgba(29, 78, 216, 0.26),
+    0 0 18px rgba(56, 189, 248, 0.24);
 }
 
 .panel-head h2 {
@@ -422,8 +464,9 @@ body::before {
   border-color: #ef4444;
 }
 
-.hidden {
-  display: none;
+.hidden,
+.tab-section.hidden {
+  display: none !important;
 }
 
 .empty-cell {
@@ -436,10 +479,6 @@ body::before {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-}
-
-.tab-section.hidden {
-  display: none;
 }
 
 /* Signature Registry & Side-by-Side Comparison */

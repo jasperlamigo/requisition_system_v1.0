@@ -2,183 +2,372 @@
 <html lang="en" data-theme="light">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BAC Canvassing &amp; AOC Matrix — LEYECO III Requisition System</title>
-    <link rel="stylesheet" href="../../css/theme.css" />
-    <link rel="stylesheet" href="../../css/bac/canvassing.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAC Canvassing &amp; Abstract of Canvass — LEYECO III Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
+  <link rel="stylesheet" href="../../css/bac/canvassing.css" />
 </head>
 
 <body data-user-name="Clarissa Lim" data-user-role="BAC Secretary" data-user-dept="BAC">
-    <div class="bg-orb orb-1"></div>
-    <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
 
-    <header class="topbar">
-        <div class="brand">
-            <div class="brand-badge">LY</div>
-            <div>
-                <div class="brand-title">LEYECO III</div>
-                <div class="brand-sub">BAC Canvassing &amp; AOC</div>
-            </div>
-        </div>
-
-        <div class="topbar-actions"></div>
-    </header>
-
-    <div class="app-layout layout-single-col">
-        <main class="main-content">
-            <!-- DEDICATED BAC MENU VIEW -->
-            <section class="panel-card hidden" id="bacMenuSection">
-                <div class="panel-head">
-                    <div>
-                        <span class="eyebrow">BAC Workflow</span>
-                        <h2>BAC Canvassing &amp; AOC Menu</h2>
-                        <span class="panel-hint">Select a workflow view below</span>
-                    </div>
-                </div>
-
-                <div class="menu-hub-grid">
-                    <button type="button" class="menu-option-card" data-section="canvass">
-                        <div class="menu-option-top">
-                            <strong>Canvassing &amp; AOC</strong>
-                            <span class="menu-badge">Encode</span>
-                        </div>
-                        <small>Encode supplier names, brands, and unit price quotations.</small>
-                    </button>
-
-                    <button type="button" class="menu-option-card" data-section="matrix">
-                        <div class="menu-option-top">
-                            <strong>AOC Comparison Matrix</strong>
-                            <span class="menu-badge">Compare</span>
-                        </div>
-                        <small>Compare supplier bids side-by-side and select winning suppliers.</small>
-                    </button>
-
-                    <button type="button" class="menu-option-card" data-section="approvals">
-                        <div class="menu-option-top">
-                            <strong>Committee Approvals</strong>
-                            <span class="pill-count" id="committeeBadge">0</span>
-                        </div>
-                        <small>Submit AOC and record BAC Members + Chairperson signatures.</small>
-                    </button>
-                </div>
-
-                <div class="workflow-note">
-                    <strong>BAC Steps</strong>
-                    <small>1. Add Suppliers &amp; Quotations &rarr; 2. Build Abstract of Canvass &rarr; 3. Pick Winning Supplier &rarr; 4. Submit &amp; Sign AOC</small>
-                </div>
-            </section>
-
-            <!-- ACTIVE BAC VIEW -->
-            <div id="bacActiveView" class="view-section">
-            <div class="page-header">
-                <div>
-                    <span class="eyebrow">Bids and Awards Committee</span>
-                    <h1 id="bacViewTitle">Canvassing &amp; Abstract of Canvass (AOC)</h1>
-                    <p>Encode supplier quotations, compare bids in the matrix, highlight winners, and route for
-                        committee approval.</p>
-                </div>
-
-                <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
-                    <select id="reqSelect" class="filter-select">
-                        <option value="REQ-2026-014">REQ-2026-014 — Engineering (Approved by GM)</option>
-                        <option value="REQ-2026-015">REQ-2026-015 — Finance (Approved by GM)</option>
-                    </select>
-                    <button type="button" id="openMenuBtn" class="ghost-3d-btn">&#9776; Menu</button>
-                </div>
-            </div>
-
-            <div id="bacBanner" class="alert-banner hidden"></div>
-
-            <!-- Add Supplier Quotation Form -->
-            <section class="panel-card" id="bacCanvassFormSection">
-                <div class="panel-head">
-                    <h2>Add Supplier &amp; Quotation</h2>
-                    <span class="panel-hint">Enter supplier name, brand, and unit price per item</span>
-                </div>
-
-                <form id="quotationForm" class="quote-form">
-                    <div class="form-grid-3">
-                        <div class="field-group">
-                            <label for="supplierName">Supplier Name</label>
-                            <input type="text" id="supplierName" placeholder="e.g., Leyte Power Supply Co." required />
-                        </div>
-
-                        <div class="field-group">
-                            <label for="itemBrand">Offered Brand / Spec</label>
-                            <input type="text" id="itemBrand" placeholder="e.g., Phelps Dodge / Heavy Duty" required />
-                        </div>
-
-                        <div class="field-group">
-                            <label for="quotedPrice">Quoted Unit Price (₱)</label>
-                            <input type="number" id="quotedPrice" min="0" step="0.01" placeholder="0.00" required />
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="field-group">
-                            <label for="targetItemSelect">Requisition Item</label>
-                            <select id="targetItemSelect" required></select>
-                        </div>
-
-                        <div class="field-group">
-                            <label for="deliveryTerms">Delivery / Payment Terms</label>
-                            <input type="text" id="deliveryTerms" placeholder="e.g., 15 days delivery, 30 days credit"
-                                required />
-                        </div>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="primary-3d-btn">+ Add Quotation to Matrix</button>
-                    </div>
-                </form>
-            </section>
-
-            <!-- AOC Comparison Matrix -->
-            <section class="panel-card hidden" id="bacMatrixSection">
-                <div class="panel-head">
-                    <div>
-                        <h2>Abstract of Canvass (AOC) Comparison Matrix</h2>
-                        <span class="panel-hint">Winning bids are highlighted in green; select winner per item</span>
-                    </div>
-                    <span class="aoc-status-pill" id="aocStatusPill">Draft AOC</span>
-                </div>
-
-                <div class="table-wrap">
-                    <table class="data-table matrix-table">
-                        <thead>
-                            <tr>
-                                <th>Item &amp; Qty</th>
-                                <th>Supplier &amp; Brand</th>
-                                <th>Unit Quote</th>
-                                <th>Total Bid</th>
-                                <th>Winner</th>
-                            </tr>
-                        </thead>
-                        <tbody id="matrixBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="committee-sign-box">
-                    <div class="sign-meta">
-                        <strong>Committee Signatories Status:</strong>
-                        <span id="signCountText">0 of 3 Members + Chairperson Signed</span>
-                    </div>
-
-                    <div class="decision-actions">
-                        <button type="button" id="submitCommitteeBtn" class="ghost-3d-btn">Submit for Committee
-                            Approval</button>
-                        <button type="button" id="committeeApproveBtn" class="primary-3d-btn">Approve AOC (Committee
-                            Sign)</button>
-                    </div>
-                </div>
-            </section>
-            </div>
-        </main>
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-badge">LY</div>
+      <div>
+        <div class="brand-title">LEYECO III</div>
+        <div class="brand-sub">BAC Secretariat &amp; Committee — Canvassing &amp; AOC</div>
+      </div>
     </div>
 
-    <script src="../../js/components/user_popover.js"></script>
-    <script src="../../js/bac/canvassing.js"></script>
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="app-layout layout-single-col">
+    <main class="main-content">
+      <!-- Persistent Top Page Header (☰ Menu burger button always visible across all views) -->
+      <div class="page-header no-print" id="bacPageHeader">
+        <div>
+          <span class="eyebrow" id="bacHeaderEyebrow">Phase 4 • Bids &amp; Awards Committee</span>
+          <h1 id="bacViewTitle">Pending for Canvassing</h1>
+          <p id="bacHeaderSub">Review General Manager-approved FM-PUR-05 requisitions ready for supplier quotation entry.</p>
+        </div>
+        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
+      </div>
+
+      <div id="bacBanner" class="alert-banner hidden no-print"></div>
+
+      <!-- DEDICATED BURGER MENU HUB (Shown alone when ☰ Menu is toggled open) -->
+      <section class="panel-card hidden no-print" id="bacMenuSection">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">BAC Workspace Navigation</span>
+            <h2>BAC Canvassing &amp; AOC Menu</h2>
+            <span class="panel-hint">Select one workspace view below (strictly one active view rendered at a time)</span>
+          </div>
+        </div>
+
+        <div class="menu-hub-grid">
+          <button type="button" class="menu-option-card" data-view="pending">
+            <div class="menu-option-top">
+              <strong>Pending for Canvassing</strong>
+              <span class="pill-count" id="menuPendingCount">0</span>
+            </div>
+            <small>GM-approved FM-PUR-05 requisitions ready for supplier quotation entry or recanvass.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="builder">
+            <div class="menu-option-top">
+              <strong>Suppliers &amp; Abstract of Canvass (AOC)</strong>
+              <span class="pill-count" id="menuBuilderCount">0</span>
+            </div>
+            <small>Add multiple suppliers, build the Comparison Matrix, select winning bids, and submit for approval.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="approvals">
+            <div class="menu-option-top">
+              <strong>AOC Approvals (BAC Committee)</strong>
+              <span class="pill-count warn" id="menuApprovalsCount">0</span>
+            </div>
+            <small>Review submitted AOCs, place committee specimen e-signatures, or return for recanvass.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="approved">
+            <div class="menu-option-top">
+              <strong>Approved AOC / Ready for PO</strong>
+              <span class="pill-count success" id="menuApprovedCount">0</span>
+            </div>
+            <small>Completed AOC archive with winning bids and printable official Abstract of Canvass form.</small>
+          </button>
+        </div>
+
+        <div class="workflow-note">
+          <strong>BAC &amp; AOC Procedure</strong>
+          <small>1. Pending FM-PUR-05 &rarr; 2. Add Suppliers &amp; Build AOC Comparison Matrix &rarr; 3. Select Winners &amp; Submit &rarr; 4. Committee E-Signatures &rarr; 5. Ready for Procurement PO</small>
+        </div>
+      </section>
+
+      <!-- VIEW 1 (DEFAULT): PENDING FOR CANVASSING -->
+      <section class="panel-card no-print" id="bacPendingView">
+        <div class="panel-head">
+          <div>
+            <h2>GM-Approved Requisitions Ready for Canvassing</h2>
+            <span class="panel-hint">Select a control number to enter supplier quotations or inspect its signed FM-PUR-05 form</span>
+          </div>
+          <input type="text" id="pendingCanvassSearch" class="mini-search" placeholder="Search Control No., Department, or Requestor..." />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Control No.</th>
+                <th>Department &amp; Requestor</th>
+                <th>Purpose &amp; Items</th>
+                <th>AOC Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pendingCanvassBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SUPPLIERS & ABSTRACT OF CANVASS (AOC) BUILDER -->
+      <section class="panel-card hidden no-print" id="bacBuilderView">
+        <div class="panel-head">
+          <div>
+            <h2>Suppliers &amp; Abstract of Canvass (AOC) Builder</h2>
+            <span class="panel-hint">Register suppliers and encode item offers side-by-side to determine winning bids</span>
+          </div>
+          <div class="builder-head-controls">
+            <select id="reqSelect" class="filter-select" aria-label="Select Requisition Control Number"></select>
+            <span class="aoc-status-pill" id="aocStatusPill">Drafting AOC</span>
+          </div>
+        </div>
+
+        <div id="builderReqMetaStrip" class="aoc-meta-strip"></div>
+        <div id="recanvassNotice" class="recanvass-alert hidden"></div>
+
+        <!-- Supplier Manager Form -->
+        <div class="supplier-manager-box">
+          <div class="panel-head" style="margin-bottom:0.65rem;">
+            <div>
+              <h3>Add Supplier to Comparison Matrix</h3>
+              <span class="panel-hint">Add multiple participating suppliers with address/contact and price validity terms</span>
+            </div>
+            <span class="panel-hint" id="supplierCountHint">0 Suppliers Registered</span>
+          </div>
+
+          <form id="addSupplierForm" class="quote-form">
+            <div class="form-grid-3">
+              <div class="field-group">
+                <label for="supNameInput">Supplier Name</label>
+                <input type="text" id="supNameInput" placeholder="e.g., Leyte Power Supply Co." required />
+              </div>
+
+              <div class="field-group">
+                <label for="supContactInput">Address / Contact</label>
+                <input type="text" id="supContactInput" placeholder="e.g., Real St., Tacloban • 0917-555-0123" required />
+              </div>
+
+              <div class="field-group">
+                <label for="supTermsInput">Price Validity / Terms</label>
+                <input type="text" id="supTermsInput" placeholder="e.g., 30 days validity • Net 30" required />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="primary-3d-btn">+ Add Supplier Column</button>
+            </div>
+          </form>
+
+          <div id="supplierPillsList" class="supplier-pills-wrap"></div>
+        </div>
+
+        <!-- Comparison Matrix Builder Table -->
+        <div class="matrix-section-wrap">
+          <div class="panel-head" style="margin-bottom:0.65rem;">
+            <div>
+              <h3>Comparison Matrix Table</h3>
+              <span class="panel-hint">Enter Brand/Offer and Unit Price per supplier, then click Select Winner for each item</span>
+            </div>
+            <strong id="builderWinningTotal" style="color:#15803d;">Winning Total: ₱0.00</strong>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table matrix-table" id="builderMatrixTable">
+              <thead id="builderMatrixHead"></thead>
+              <tbody id="builderMatrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="committee-sign-box">
+          <div>
+            <strong>Ready for BAC Committee Review?</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted);" id="builderWinnerSummary">
+              Select a winning supplier for each requisition item before submitting.
+            </div>
+          </div>
+          <div class="decision-actions">
+            <button type="button" id="submitCommitteeBtn" class="primary-3d-btn">Submit for Committee Approval</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: AOC APPROVALS (BAC COMMITTEE) -->
+      <section class="panel-card hidden no-print" id="bacApprovalsView">
+        <div class="panel-head">
+          <div>
+            <h2>AOC Approvals — BAC Committee Review &amp; Signatures</h2>
+            <span class="panel-hint">Review winning bids in green and affix live specimen e-signatures on the official AOC form</span>
+          </div>
+          <div class="builder-head-controls">
+            <select id="approvalReqSelect" class="filter-select" aria-label="Select Submitted AOC"></select>
+            <span class="aoc-status-pill" id="approvalStatusPill">For Committee Approval</span>
+          </div>
+        </div>
+
+        <div id="approvalEmptyState" class="empty-panel-note hidden">
+          No AOCs are currently pending committee approval. Submit an AOC from the Suppliers &amp; Abstract of Canvass view first.
+        </div>
+
+        <div id="approvalActiveContent">
+          <div id="approvalReqSummary" class="aoc-meta-strip"></div>
+
+          <div class="matrix-section-wrap" style="margin-top:0.5rem;">
+            <div class="panel-head" style="margin-bottom:0.65rem;">
+              <div>
+                <h3>Official Comparison Matrix (Highlighted Winners)</h3>
+                <span class="panel-hint">Green cells highlight winning supplier bids selected for award</span>
+              </div>
+              <strong id="approvalWinningTotal" style="color:#15803d;">Awarded Total: ₱0.00</strong>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table matrix-table" id="approvalMatrixTable">
+                <thead id="approvalMatrixHead"></thead>
+                <tbody id="approvalMatrixBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Official BAC Committee Signatories Form Preview -->
+          <div class="committee-official-block">
+            <div class="panel-head" style="margin-bottom:0.65rem;">
+              <div>
+                <h3>Official BAC Committee Signatories</h3>
+                <span class="panel-hint" id="signCountText">0 of 4 Committee Signatures Completed</span>
+              </div>
+              <div class="signer-select-wrap">
+                <label for="committeeRoleSelect" style="font-size:0.78rem;font-weight:700;">Signing As:</label>
+                <select id="committeeRoleSelect" class="filter-select"></select>
+              </div>
+            </div>
+
+            <div id="committeeSignatoryGrid" class="aoc-signatories-grid"></div>
+          </div>
+
+          <!-- Committee Approval & Recanvass Controls -->
+          <div class="committee-decision-panel">
+            <div class="field-group" style="flex:1;min-width:260px;">
+              <label for="recanvassRemarksInput">Committee Remarks (Required only if returning for recanvass)</label>
+              <input type="text" id="recanvassRemarksInput" placeholder="e.g., Need at least 3 comparable quotations or verify unit specs..." />
+            </div>
+
+            <div class="decision-actions">
+              <button type="button" id="returnRecanvassBtn" class="danger-3d-btn">Return for Recanvass</button>
+              <button type="button" id="committeeApproveBtn" class="primary-3d-btn">Approve &amp; Sign AOC</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: APPROVED AOC / READY FOR PO (ARCHIVE + PRINT) -->
+      <section class="panel-card hidden" id="bacApprovedView">
+        <!-- Archive List Sub-State -->
+        <div id="approvedArchiveSubView" class="no-print">
+          <div class="panel-head">
+            <div>
+              <h2>Approved AOC Archive &mdash; Ready for Procurement (PO)</h2>
+              <span class="panel-hint">Finalized Abstracts of Canvass cleared by the BAC Committee and Chairperson</span>
+            </div>
+            <input type="text" id="approvedSearchInput" class="mini-search" placeholder="Search Control No., Department, or Winning Supplier..." />
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Control No.</th>
+                  <th>Department &amp; Purpose</th>
+                  <th>Winning Supplier(s)</th>
+                  <th>Awarded Total</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="approvedAocBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Official Printable AOC Sub-State (Replaces table inside View 4) -->
+        <div id="aocPrintSubView" class="hidden">
+          <div class="po-sheet-toolbar no-print">
+            <div>
+              <span class="eyebrow">Official Abstract of Canvass</span>
+              <h2 id="printAocHeading">AOC Print Preview</h2>
+            </div>
+            <div class="decision-actions">
+              <button type="button" id="closeAocPrintBtn" class="ghost-3d-btn">&larr; Back to Approved AOCs</button>
+              <button type="button" id="printAocBtn" class="primary-3d-btn">Print Official AOC</button>
+            </div>
+          </div>
+
+          <div class="aoc-print-sheet" id="officialAocPrintSheet">
+            <div class="aoc-paper-header">
+              <div>
+                <h3>LEYTE III ELECTRIC COOPERATIVE, INC. (LEYECO III)</h3>
+                <p>Tunga, Leyte &bull; Bids and Awards Committee (BAC)</p>
+                <strong>ABSTRACT OF CANVASS (AOC)</strong>
+              </div>
+              <div class="aoc-paper-meta-box">
+                <span>REFERENCE FM-PUR-05</span>
+                <strong id="printDocControlNo">RF-2026-007</strong>
+                <small id="printDocDate">Date: Dec 06, 2026</small>
+              </div>
+            </div>
+
+            <div class="aoc-paper-info-grid">
+              <div><small>DEPARTMENT:</small><strong id="printDocDept">—</strong></div>
+              <div><small>REQUESTOR:</small><strong id="printDocRequestor">—</strong></div>
+              <div><small>STATUS:</small><strong id="printDocStatus">—</strong></div>
+              <div style="grid-column:1 / -1;"><small>PURPOSE / JUSTIFICATION:</small><span id="printDocPurpose">—</span></div>
+            </div>
+
+            <div class="table-wrap" style="overflow:visible;">
+              <table class="aoc-paper-table" id="printMatrixTable">
+                <thead id="printMatrixHead"></thead>
+                <tbody id="printMatrixBody"></tbody>
+              </table>
+            </div>
+
+            <div class="aoc-paper-award-bar">
+              <span>WINNING SUPPLIER AWARD(S): <strong id="printWinnerSummary">—</strong></span>
+              <strong>TOTAL AWARDED: <span id="printAwardGrandTotal">₱0.00</span></strong>
+            </div>
+
+            <div class="aoc-paper-sigs-title">BIDS AND AWARDS COMMITTEE (BAC) SIGNATORIES</div>
+            <div id="printSignatoriesGrid" class="aoc-paper-sigs-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Read-Only Live FM-PUR-05 Preview Modal (Click outside or Back closes) -->
+  <div id="bacFmModal" class="fm-modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="bacFmModalTitle">
+    <div class="fm-modal-dialog">
+      <div class="fm-modal-toolbar">
+        <div>
+          <span class="eyebrow">Official Requisition Form</span>
+          <h3 id="bacFmModalTitle">FM-PUR-05 Preview</h3>
+        </div>
+        <button type="button" id="closeBacFmModalBtn" class="ghost-3d-btn">&larr; Back</button>
+      </div>
+      <div id="bacFmModalBody"></div>
+    </div>
+  </div>
+
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/bac/canvassing.js"></script>
 </body>
 
 </html>

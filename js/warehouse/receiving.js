@@ -1,236 +1,275 @@
-let incomingOrders = [
-    {
-        id: 1,
-        poNo: 'PO-2026-001',
-        reqNo: 'REQ-2026-014',
-        supplier: 'Leyte Power Supply Co.',
-        department: 'Engineering',
-        amount: 15740,
-        items: [
-            { desc: 'ACSR Conductor Wire (Phelps Dodge)', orderedQty: 120, unit: 'meter' },
-            { desc: 'Suspension Clamp (Heavy Duty)', orderedQty: 20, unit: 'pc' }
-        ]
-    }
-];
+(function () {
+  'use strict';
 
-let archivedOrders = [
-    {
-        reqNo: 'REQ-2026-011',
-        poNo: 'PO-2025-089',
-        department: 'Finance',
-        supplier: 'Eastern Visayas Office Mart',
-        completedDate: 'Nov 28, 2026',
-        amount: 9450,
-        status: 'Completed & Archived'
-    }
-];
+  const Store = window.LeyecoRequisitionStore;
+  if (!Store) {
+    console.error('LeyecoRequisitionStore not loaded.');
+    return;
+  }
 
-let activeInspectId = null;
+  let activeInspectId = null;
+  let activeScreen = 'deliveries'; // 'menu' | 'deliveries' | 'inspect' | 'archive'
+  let lastNonMenuView = 'deliveries';
 
-const themeToggle = document.getElementById('themeToggle');
-const incomingPoBody = document.getElementById('incomingPoBody');
-const archiveTableBody = document.getElementById('archiveTableBody');
-const deliveryInspectionCard = document.getElementById('deliveryInspectionCard');
-const inspectionItemsBody = document.getElementById('inspectionItemsBody');
-const completeDeliveryBtn = document.getElementById('completeDeliveryBtn');
-const closeInspectBtn = document.getElementById('closeInspectBtn');
-const archiveSearch = document.getElementById('archiveSearch');
-const whBanner = document.getElementById('whBanner');
+  const incomingPoBody = document.getElementById('incomingPoBody');
+  const archiveTableBody = document.getElementById('archiveTableBody');
+  const deliveriesSection = document.getElementById('deliveriesSection');
+  const deliveryInspectionCard = document.getElementById('deliveryInspectionCard');
+  const archiveSection = document.getElementById('archiveSection');
+  const whMenuSection = document.getElementById('whMenuSection');
+  const inspectionItemsBody = document.getElementById('inspectionItemsBody');
+  const completeDeliveryBtn = document.getElementById('completeDeliveryBtn');
+  const closeInspectBtn = document.getElementById('closeInspectBtn');
+  const archiveSearch = document.getElementById('archiveSearch');
+  const archiveDeptFilter = document.getElementById('archiveDeptFilter');
+  const whBanner = document.getElementById('whBanner');
+  const whHeaderEyebrow = document.getElementById('whHeaderEyebrow');
+  const whViewTitle = document.getElementById('whViewTitle');
+  const whHeaderSub = document.getElementById('whHeaderSub');
+  const openMenuBtn = document.getElementById('openMenuBtn');
 
-function getSavedTheme() {
-    return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
-}
+  const WH_META = {
+    menu: {
+      eyebrow: 'Phase 6 • Warehouse & Records',
+      title: 'Warehouse Menu',
+      sub: 'Choose a warehouse workspace view below.',
+    },
+    deliveries: {
+      eyebrow: 'Phase 6 • Receiving & Archive',
+      title: 'Warehouse Receiving — Log Deliveries',
+      sub: 'Verify incoming deliveries against Purchase Orders and mark completed requisitions.',
+    },
+    inspect: {
+      eyebrow: 'Phase 6 • PO Verification Checklist',
+      title: 'Log & Verify Delivery Items',
+      sub: 'Check received quantities against the official Purchase Order before completing.',
+    },
+    archive: {
+      eyebrow: 'Phase 6 • Completed Records',
+      title: 'Completed Requisitions Archive',
+      sub: 'Search completed requisitions and Purchase Orders by Control Number or Department.',
+    },
+  };
 
-function applyTheme(theme) {
-    const normalized = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', normalized);
-    document.body.setAttribute('data-theme', normalized);
-    localStorage.setItem('leyeco_theme', normalized);
-    localStorage.setItem('theme', normalized);
-    if (themeToggle) {
-        themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
-    }
-}
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
 
-applyTheme(getSavedTheme());
-themeToggle?.addEventListener('click', () => {
-    const current = document.body.getAttribute('data-theme') || 'light';
-    applyTheme(current === 'light' ? 'dark' : 'light');
-});
-
-function formatPeso(amount) {
-    return `₱${Number(amount || 0).toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    })}`;
-}
-
-function showBanner(msg) {
+  function showBanner(msg, isError = false) {
+    if (!whBanner) return;
     whBanner.textContent = msg;
-    whBanner.classList.remove('hidden');
-}
+    whBanner.classList.remove('hidden', 'error');
+    if (isError) whBanner.classList.add('error');
+  }
 
-function updateStats() {
-    const loggedTotal = archivedOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
-    document.getElementById('statIncoming').textContent = incomingOrders.length;
-    document.getElementById('incomingBadge').textContent = incomingOrders.length;
-    document.getElementById('statArchived').textContent = archivedOrders.length;
-    document.getElementById('archiveBadge').textContent = archivedOrders.length;
-    document.getElementById('statLoggedValue').textContent = formatPeso(loggedTotal);
-}
+  function getIncomingOrders() {
+    return Store.getPurchaseOrders().filter((p) => p.status === 'PO Issued' && Boolean(p.poNo));
+  }
 
-function renderIncomingTable() {
+  function updateBadges() {
+    const incoming = getIncomingOrders();
+    const archive = Store.getArchiveRecords();
+    const incEl = document.getElementById('incomingBadge');
+    const arcEl = document.getElementById('archiveBadge');
+    if (incEl) incEl.textContent = String(incoming.length);
+    if (arcEl) arcEl.textContent = String(archive.length);
+  }
+
+  function setWhScreen(screen) {
+    activeScreen = screen || 'deliveries';
+    if (activeScreen === 'deliveries' || activeScreen === 'archive') {
+      lastNonMenuView = activeScreen;
+    }
+
+    const meta = WH_META[activeScreen] || WH_META.deliveries;
+    if (whHeaderEyebrow) whHeaderEyebrow.textContent = meta.eyebrow;
+    if (whViewTitle) whViewTitle.textContent = meta.title;
+    if (whHeaderSub) whHeaderSub.textContent = meta.sub;
+
+    const isMenu = activeScreen === 'menu';
+    whMenuSection?.classList.toggle('hidden', !isMenu);
+    deliveriesSection?.classList.toggle('hidden', activeScreen !== 'deliveries');
+    deliveryInspectionCard?.classList.toggle('hidden', activeScreen !== 'inspect');
+    archiveSection?.classList.toggle('hidden', activeScreen !== 'archive');
+
+    if (openMenuBtn) {
+      openMenuBtn.classList.remove('hidden');
+      openMenuBtn.classList.toggle('active', isMenu);
+      openMenuBtn.setAttribute('aria-expanded', isMenu ? 'true' : 'false');
+    }
+
+    const highlightTarget = isMenu ? lastNonMenuView : activeScreen === 'inspect' ? 'deliveries' : activeScreen;
+    document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === highlightTarget);
+    });
+
+    updateBadges();
+    renderIncomingTable();
+    renderArchiveTable();
+  }
+
+  function renderIncomingTable() {
+    const incomingOrders = getIncomingOrders();
+    if (!incomingPoBody) return;
+
     if (!incomingOrders.length) {
-        incomingPoBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No open Purchase Orders awaiting delivery.</td></tr>`;
-        return;
+      incomingPoBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No open Purchase Orders awaiting delivery. Issue a PO from Procurement Hub to see it here.</td></tr>`;
+      return;
     }
 
     incomingPoBody.innerHTML = incomingOrders
-        .map(
-            (po) => `
-      <tr>
-        <td>
-          <strong>${po.poNo}</strong>
-          <div style="font-size:0.75rem;color:var(--text-muted);">Ref: ${po.reqNo}</div>
-        </td>
-        <td>${po.supplier}</td>
-        <td>${po.department}</td>
-        <td>${po.items.length} item(s)</td>
-        <td><span class="status-pill">Awaiting Delivery</span></td>
-        <td>
-          <button type="button" class="ghost-3d-btn" onclick="openInspection(${po.id})">Log Delivery</button>
-        </td>
-      </tr>`
-        )
-        .join('');
-}
+      .map(
+        (po) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(po.poNo)}</strong>
+              <div style="font-size:0.75rem;color:var(--text-muted);">Ref: ${escapeHtml(po.reqNo)}</div>
+            </td>
+            <td>${escapeHtml(po.supplier)}</td>
+            <td>${escapeHtml(po.department)}</td>
+            <td>${(po.items || []).length} item(s)</td>
+            <td><span class="status-pill">Awaiting Delivery</span></td>
+            <td>
+              <button type="button" class="ghost-3d-btn" onclick="openInspection(${po.id})">Log Delivery</button>
+            </td>
+          </tr>`
+      )
+      .join('');
+  }
 
-function renderArchiveTable() {
+  function renderArchiveTable() {
+    const archivedOrders = Store.getArchiveRecords();
+    if (!archiveTableBody) return;
+
     const q = (archiveSearch?.value || '').trim().toLowerCase();
-    const rows = archivedOrders.filter(
-        (rec) =>
-            !q ||
-            rec.reqNo.toLowerCase().includes(q) ||
-            rec.poNo.toLowerCase().includes(q) ||
-            rec.department.toLowerCase().includes(q) ||
-            rec.supplier.toLowerCase().includes(q)
-    );
+    const dept = (archiveDeptFilter?.value || '').trim().toLowerCase();
+
+    const rows = archivedOrders.filter((rec) => {
+      const matchesDept = !dept || (rec.department || '').toLowerCase() === dept;
+      const matchesQuery =
+        !q ||
+        (rec.reqNo || '').toLowerCase().includes(q) ||
+        (rec.poNo || '').toLowerCase().includes(q) ||
+        (rec.department || '').toLowerCase().includes(q) ||
+        (rec.supplier || '').toLowerCase().includes(q);
+      return matchesDept && matchesQuery;
+    });
 
     if (!rows.length) {
-        archiveTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No archived records match your search.</td></tr>`;
-        return;
+      archiveTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No archived records match your search criteria.</td></tr>`;
+      return;
     }
 
     archiveTableBody.innerHTML = rows
-        .map(
-            (rec) => `
-      <tr>
-        <td><strong>${rec.reqNo}</strong></td>
-        <td>${rec.poNo}</td>
-        <td>${rec.department}</td>
-        <td>${rec.supplier}</td>
-        <td>${rec.completedDate}</td>
-        <td><span class="status-pill completed">${rec.status}</span></td>
-      </tr>`
-        )
-        .join('');
-}
+      .map(
+        (rec) => `
+          <tr>
+            <td><strong>${escapeHtml(rec.reqNo)}</strong></td>
+            <td>${escapeHtml(rec.poNo)}</td>
+            <td>${escapeHtml(rec.department)}</td>
+            <td>
+              <div>${escapeHtml(rec.supplier)}</div>
+              ${rec.remarks ? `<small style="color:var(--text-muted);">${escapeHtml(rec.remarks)}</small>` : ''}
+            </td>
+            <td>${escapeHtml(rec.completedDate)}</td>
+            <td><span class="status-pill completed">${escapeHtml(rec.status)}</span></td>
+          </tr>`
+      )
+      .join('');
+  }
 
-window.openInspection = function (id) {
-    const po = incomingOrders.find((o) => o.id === id);
+  window.openInspection = function (id) {
+    const po = getIncomingOrders().find((o) => Number(o.id) === Number(id));
     if (!po) return;
 
-    activeInspectId = id;
+    activeInspectId = po.id;
     document.getElementById('inspectPoTitle').textContent = `${po.poNo} (${po.reqNo}) — ${po.supplier}`;
     document.getElementById('deliveryRemarks').value = '';
 
-    inspectionItemsBody.innerHTML = po.items
-        .map(
-            (it, i) => `
-      <tr>
-        <td>${it.desc}</td>
-        <td><strong>${it.orderedQty}</strong> ${it.unit}</td>
-        <td>
-          <input type="number" class="recv-qty-input" id="recvQty-${i}" min="0" value="${it.orderedQty}" />
-        </td>
-        <td>
-          <label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
-            <input type="checkbox" checked /> Verified vs PO
-          </label>
-        </td>
-      </tr>`
-        )
-        .join('');
+    inspectionItemsBody.innerHTML = (po.items || [])
+      .map(
+        (it, i) => `
+          <tr>
+            <td>${escapeHtml(it.desc || it.description)}</td>
+            <td><strong>${it.qty || it.orderedQty}</strong> ${escapeHtml(it.unit)}</td>
+            <td>
+              <input type="number" class="recv-qty-input" id="recvQty-${i}" min="0" value="${it.qty || it.orderedQty
+          }" />
+            </td>
+            <td>
+              <label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
+                <input type="checkbox" class="recv-check" id="recvCheck-${i}" checked /> Verified vs PO
+              </label>
+            </td>
+          </tr>`
+      )
+      .join('');
 
-    deliveryInspectionCard.classList.remove('hidden');
-    deliveryInspectionCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-};
+    setWhScreen('inspect');
+  };
 
-closeInspectBtn?.addEventListener('click', () => {
-    deliveryInspectionCard.classList.add('hidden');
+  closeInspectBtn?.addEventListener('click', () => {
     activeInspectId = null;
-});
+    setWhScreen('deliveries');
+  });
 
-completeDeliveryBtn?.addEventListener('click', () => {
+  completeDeliveryBtn?.addEventListener('click', () => {
     if (!activeInspectId) return;
-    const idx = incomingOrders.findIndex((o) => o.id === activeInspectId);
-    if (idx === -1) return;
+    const po = getIncomingOrders().find((o) => Number(o.id) === Number(activeInspectId));
+    if (!po) return;
 
-    const [completedPo] = incomingOrders.splice(idx, 1);
-    archivedOrders.unshift({
-        reqNo: completedPo.reqNo,
-        poNo: completedPo.poNo,
-        department: completedPo.department,
-        supplier: completedPo.supplier,
-        completedDate: 'Dec 07, 2026',
-        amount: completedPo.amount,
-        status: 'Completed & Archived'
+    const receivedItems = (po.items || []).map((it, i) => ({
+      desc: it.desc || it.description,
+      orderedQty: it.qty || it.orderedQty,
+      receivedQty: Number(document.getElementById(`recvQty-${i}`)?.value ?? (it.qty || it.orderedQty)),
+      verified: Boolean(document.getElementById(`recvCheck-${i}`)?.checked),
+      unit: it.unit,
+    }));
+
+    const unverified = receivedItems.some((item) => !item.verified);
+    if (unverified) {
+      showBanner('Please check Verified vs PO for all delivered items before completing.', true);
+      return;
+    }
+
+    const remarks = document.getElementById('deliveryRemarks')?.value || '';
+    const record = Store.completeDeliveryAndArchive({
+      poId: po.id,
+      receivedItems,
+      remarks,
     });
 
-    deliveryInspectionCard.classList.add('hidden');
     activeInspectId = null;
+    setWhScreen('archive');
+    if (record) {
+      showBanner(`${record.poNo} (${record.reqNo}) verified complete and moved to Completed Archive.`);
+    }
+  });
 
-    updateStats();
+  openMenuBtn?.addEventListener('click', () => {
+    if (activeScreen === 'menu') {
+      setWhScreen(lastNonMenuView || 'deliveries');
+    } else {
+      setWhScreen('menu');
+    }
+  });
+
+  document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => setWhScreen(btn.dataset.view));
+  });
+
+  archiveSearch?.addEventListener('input', renderArchiveTable);
+  archiveDeptFilter?.addEventListener('change', renderArchiveTable);
+
+  Store.subscribeToStorage(() => {
+    updateBadges();
     renderIncomingTable();
     renderArchiveTable();
-    showBanner(`UI Preview: ${completedPo.poNo} (${completedPo.reqNo}) marked as Completed and moved to Archive.`);
-});
+  });
 
-archiveSearch?.addEventListener('input', renderArchiveTable);
-
-const whMenuSection = document.getElementById('whMenuSection');
-const whActiveView = document.getElementById('whActiveView');
-const whViewTitle = document.getElementById('whViewTitle');
-const deliveriesSection = document.getElementById('deliveriesSection');
-const archiveSection = document.getElementById('archiveSection');
-const openMenuBtn = document.getElementById('openMenuBtn');
-
-function switchWhView(view) {
-    whMenuSection?.classList.add('hidden');
-    whActiveView?.classList.remove('hidden');
-
-    if (view === 'archive') {
-        deliveriesSection?.classList.add('hidden');
-        deliveryInspectionCard?.classList.add('hidden');
-        archiveSection?.classList.remove('hidden');
-        if (whViewTitle) whViewTitle.textContent = 'Warehouse — Completed Archive';
-    } else {
-        deliveriesSection?.classList.remove('hidden');
-        archiveSection?.classList.add('hidden');
-        if (whViewTitle) whViewTitle.textContent = 'Warehouse Receiving — Log Deliveries';
-    }
-}
-
-openMenuBtn?.addEventListener('click', () => {
-    whActiveView?.classList.add('hidden');
-    whMenuSection?.classList.remove('hidden');
-});
-
-document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
-    btn.addEventListener('click', () => switchWhView(btn.dataset.view));
-});
-
-updateStats();
-renderIncomingTable();
-renderArchiveTable();
-switchWhView('deliveries');
+  setWhScreen('deliveries');
+})();

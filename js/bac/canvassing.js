@@ -1,242 +1,506 @@
-const reqItemsByControl = {
-    'REQ-2026-014': [
-        { id: 'itm-1', desc: 'ACSR Conductor Wire', qty: 120, unit: 'meter' },
-        { id: 'itm-2', desc: 'Suspension Clamp', qty: 20, unit: 'pc' }
-    ],
-    'REQ-2026-015': [
-        { id: 'itm-3', desc: 'Thermal Billing Roll', qty: 10, unit: 'box' },
-        { id: 'itm-4', desc: 'Laser Toner Cartridge', qty: 2, unit: 'pc' }
-    ]
-};
+(function () {
+  'use strict';
 
-let quotations = [
-    {
-        id: 1,
-        reqNo: 'REQ-2026-014',
-        itemId: 'itm-1',
-        itemDesc: 'ACSR Conductor Wire',
-        qty: 120,
-        unit: 'meter',
-        supplier: 'Leyte Power Supply Co.',
-        brand: 'Phelps Dodge',
-        unitPrice: 92,
-        terms: '15 days delivery',
-        isWinner: true
+  const Store = window.LeyecoRequisitionStore;
+  if (!Store) {
+    console.error('LeyecoRequisitionStore not loaded.');
+    return;
+  }
+
+  const reqSelect = document.getElementById('reqSelect');
+  const targetItemSelect = document.getElementById('targetItemSelect');
+  const quotationForm = document.getElementById('quotationForm');
+  const matrixBody = document.getElementById('matrixBody');
+  const bacBanner = document.getElementById('bacBanner');
+  const aocStatusPill = document.getElementById('aocStatusPill');
+  const approvalStatusPill = document.getElementById('approvalStatusPill');
+  const signCountText = document.getElementById('signCountText');
+  const submitCommitteeBtn = document.getElementById('submitCommitteeBtn');
+  const committeeApproveBtn = document.getElementById('committeeApproveBtn');
+  const canvassReqMeta = document.getElementById('canvassReqMeta');
+  const canvassQuotesList = document.getElementById('canvassQuotesList');
+  const matrixWinnerSummary = document.getElementById('matrixWinnerSummary');
+  const approvalReqSummary = document.getElementById('approvalReqSummary');
+  const winningSuppliersGrid = document.getElementById('winningSuppliersGrid');
+  const committeeSignaturesList = document.getElementById('committeeSignaturesList');
+
+  const bacMenuSection = document.getElementById('bacMenuSection');
+  const bacCanvassFormSection = document.getElementById('bacCanvassFormSection');
+  const bacMatrixSection = document.getElementById('bacMatrixSection');
+  const bacApprovalsSection = document.getElementById('bacApprovalsSection');
+  const bacHeaderEyebrow = document.getElementById('bacHeaderEyebrow');
+  const bacViewTitle = document.getElementById('bacViewTitle');
+  const bacHeaderSub = document.getElementById('bacHeaderSub');
+  const openMenuBtn = document.getElementById('openMenuBtn');
+  const goToMatrixBtn = document.getElementById('goToMatrixBtn');
+  const goToApprovalsBtn = document.getElementById('goToApprovalsBtn');
+
+  let activeSection = 'canvass';
+  let lastNonMenuSection = 'canvass';
+
+  const VIEW_META = {
+    menu: {
+      eyebrow: 'Phase 4 • Bids & Awards Committee',
+      title: 'BAC Canvassing & AOC Menu',
+      sub: 'Select one workspace panel below to encode quotes, compare AOC, or sign committee approvals.',
     },
-    {
-        id: 2,
-        reqNo: 'REQ-2026-014',
-        itemId: 'itm-1',
-        itemDesc: 'ACSR Conductor Wire',
-        qty: 120,
-        unit: 'meter',
-        supplier: 'Tacloban Electrical Depot',
-        brand: 'Standard Spec',
-        unitPrice: 98,
-        terms: '10 days delivery',
-        isWinner: false
-    }
-];
+    canvass: {
+      eyebrow: 'Phase 4 • Supplier Canvassing',
+      title: 'Canvassing — Add Supplier Quotations',
+      sub: 'Gather supplier quotations for GM-approved requisitions and feed the Abstract of Canvass.',
+    },
+    matrix: {
+      eyebrow: 'Phase 4 • Abstract of Canvass',
+      title: 'AOC Matrix & Winner Selection',
+      sub: 'Compare bids side-by-side, choose winning suppliers per item, and submit to the BAC Committee.',
+    },
+    approvals: {
+      eyebrow: 'Phase 4 • BAC Committee Sign-Off',
+      title: 'AOC Approvals',
+      sub: 'Review highlighted winning suppliers and sign committee approvals before Purchase Order issuance.',
+    },
+  };
 
-let signaturesCount = 0;
-const totalSignatories = 4; // 3 BAC Members + Chairperson
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
 
-const themeToggle = document.getElementById('themeToggle');
-const reqSelect = document.getElementById('reqSelect');
-const targetItemSelect = document.getElementById('targetItemSelect');
-const quotationForm = document.getElementById('quotationForm');
-const matrixBody = document.getElementById('matrixBody');
-const bacBanner = document.getElementById('bacBanner');
-const aocStatusPill = document.getElementById('aocStatusPill');
-const signCountText = document.getElementById('signCountText');
-const submitCommitteeBtn = document.getElementById('submitCommitteeBtn');
-const committeeApproveBtn = document.getElementById('committeeApproveBtn');
-
-function getSavedTheme() {
-    return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
-}
-
-function applyTheme(theme) {
-    const normalized = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', normalized);
-    document.body.setAttribute('data-theme', normalized);
-    localStorage.setItem('leyeco_theme', normalized);
-    localStorage.setItem('theme', normalized);
-    if (themeToggle) {
-        themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
-    }
-}
-
-applyTheme(getSavedTheme());
-themeToggle?.addEventListener('click', () => {
-    const current = document.body.getAttribute('data-theme') || 'light';
-    applyTheme(current === 'light' ? 'dark' : 'light');
-});
-
-function formatPeso(amount) {
+  function formatPeso(amount) {
     return `₱${Number(amount || 0).toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     })}`;
-}
+  }
 
-function showBanner(msg) {
+  function showBanner(msg, isError = false) {
+    if (!bacBanner) return;
     bacBanner.textContent = msg;
-    bacBanner.classList.remove('hidden');
-}
+    bacBanner.classList.remove('hidden', 'error');
+    if (isError) bacBanner.classList.add('error');
+  }
 
-function populateItemOptions() {
-    const reqNo = reqSelect.value;
-    const items = reqItemsByControl[reqNo] || [];
-    targetItemSelect.innerHTML = items
-        .map((it) => `<option value="${it.id}">${it.desc} (${it.qty} ${it.unit})</option>`)
-        .join('');
-}
+  function getBacReadyRequisitions() {
+    const reqs = Store.getRequisitions();
+    const readyReqs = reqs.filter(
+      (r) =>
+        r.status === 'Approved' ||
+        r.status === 'Completed' ||
+        r.current_stage === 'BAC Canvassing' ||
+        r.current_stage === 'Procurement PO' ||
+        r.current_stage === 'Warehouse Receiving'
+    );
 
-function renderMatrix() {
-    const reqNo = reqSelect.value;
-    const rows = quotations.filter((q) => q.reqNo === reqNo);
+    const aocs = Store.getAocs();
+    const byReqNo = new Map();
+    readyReqs.forEach((r) => {
+      byReqNo.set(r.rf_control_no, r);
+    });
 
-    signCountText.textContent = `${signaturesCount} of ${totalSignatories} Committee Signatures Completed`;
-    document.getElementById('committeeBadge').textContent = Math.max(0, totalSignatories - signaturesCount);
+    aocs.forEach((a) => {
+      if (!byReqNo.has(a.reqNo)) {
+        const itemsFromQuotes = [];
+        const seenIdx = new Set();
+        (a.quotations || []).forEach((q) => {
+          if (!seenIdx.has(q.itemIndex)) {
+            seenIdx.add(q.itemIndex);
+            itemsFromQuotes.push({
+              description: q.itemDesc,
+              qty: q.qty,
+              unit: q.unit,
+              est_unit_cost: q.unitPrice,
+            });
+          }
+        });
+        byReqNo.set(a.reqNo, {
+          id: a.reqId || 999,
+          rf_control_no: a.reqNo,
+          department: a.department,
+          requestor: a.requestor,
+          purpose: a.purpose,
+          items: itemsFromQuotes,
+        });
+      }
+    });
 
-    if (!rows.length) {
-        matrixBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No supplier quotations encoded yet for ${reqNo}.</td></tr>`;
-        return;
+    return Array.from(byReqNo.values());
+  }
+
+  function populateReqSelector(preserveValue = true) {
+    const prev = preserveValue ? reqSelect?.value : '';
+    const list = getBacReadyRequisitions();
+    if (!reqSelect) return list;
+
+    reqSelect.innerHTML = list
+      .map(
+        (r) =>
+          `<option value="${escapeHtml(r.rf_control_no)}">${escapeHtml(r.rf_control_no)} (${escapeHtml(
+            r.department
+          )})</option>`
+      )
+      .join('');
+
+    if (prev && list.some((r) => r.rf_control_no === prev)) {
+      reqSelect.value = prev;
+    }
+    return list;
+  }
+
+  function getSelectedRequisition() {
+    const reqNo = reqSelect?.value;
+    const list = getBacReadyRequisitions();
+    return list.find((r) => r.rf_control_no === reqNo) || list[0] || null;
+  }
+
+  function populateItemOptions() {
+    const req = getSelectedRequisition();
+    if (!targetItemSelect) return;
+
+    if (!req || !(req.items || []).length) {
+      targetItemSelect.innerHTML = `<option value="">No items found</option>`;
+      return;
     }
 
-    matrixBody.innerHTML = rows
-        .map((q) => {
+    targetItemSelect.innerHTML = req.items
+      .map(
+        (it, idx) =>
+          `<option value="${idx}">${escapeHtml(it.description || it.desc)} (${it.qty} ${escapeHtml(
+            it.unit
+          )})</option>`
+      )
+      .join('');
+  }
+
+  function updateBadges() {
+    const readyList = getBacReadyRequisitions();
+    const aocs = Store.getAocs();
+    const activeReq = getSelectedRequisition();
+    const activeAoc = activeReq ? Store.ensureAocForReq(activeReq.rf_control_no) : null;
+    const pendingCommittee = aocs.filter((a) => (a.signatures || []).length < (a.requiredSignatures || 4)).length;
+
+    const canvassBadge = document.getElementById('menuCanvassBadge');
+    const matrixBadge = document.getElementById('menuMatrixBadge');
+    const committeeBadge = document.getElementById('committeeBadge');
+
+    if (canvassBadge) canvassBadge.textContent = String(readyList.length);
+    if (matrixBadge) matrixBadge.textContent = String(activeAoc ? activeAoc.quotations.length : 0);
+    if (committeeBadge) committeeBadge.textContent = String(pendingCommittee);
+  }
+
+  function renderCanvassQuotes(req, aoc) {
+    if (canvassReqMeta) {
+      canvassReqMeta.textContent = req
+        ? `${req.rf_control_no} • ${req.department} — ${req.purpose}`
+        : 'Select an approved requisition above';
+    }
+
+    if (!canvassQuotesList) return;
+    const rows = aoc?.quotations || [];
+    if (!rows.length) {
+      canvassQuotesList.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;">No supplier quotations encoded yet for this requisition. Use the form above to add bids.</div>`;
+      return;
+    }
+
+    canvassQuotesList.innerHTML = rows
+      .map((q) => {
+        const total = Number(q.qty) * Number(q.unitPrice);
+        return `
+          <div class="quote-mini-card ${q.isWinner ? 'winner-award-card' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <strong>${escapeHtml(q.supplier)}</strong>
+              ${q.isWinner ? '<span class="winner-badge">Current Winner</span>' : ''}
+            </div>
+            <div style="font-size:0.8rem;">${escapeHtml(q.itemDesc)} (${q.qty} ${escapeHtml(q.unit)})</div>
+            <div style="font-size:0.76rem;color:var(--text-muted);">Brand: ${escapeHtml(q.brand)} • ${escapeHtml(
+          q.terms
+        )}</div>
+            <strong style="margin-top:0.2rem;">${formatPeso(q.unitPrice)} / unit • Total ${formatPeso(total)}</strong>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderMatrixAndApprovals() {
+    updateBadges();
+    const req = getSelectedRequisition();
+    if (!req) return;
+    const aoc = Store.ensureAocForReq(req.rf_control_no);
+    renderCanvassQuotes(req, aoc);
+
+    const rows = aoc.quotations || [];
+    const sigCount = (aoc.signatures || []).length;
+    const totalSig = Number(aoc.requiredSignatures || 4);
+    const isFinal = aoc.status === 'AOC Finalized (Ready for PO)';
+
+    if (aocStatusPill) {
+      aocStatusPill.textContent = aoc.status || 'Drafting AOC';
+      aocStatusPill.classList.toggle('finalized', isFinal);
+    }
+    if (approvalStatusPill) {
+      approvalStatusPill.textContent = aoc.status || 'For Committee Approval';
+      approvalStatusPill.classList.toggle('finalized', isFinal);
+    }
+    if (signCountText) {
+      signCountText.textContent = `${sigCount} of ${totalSig} Committee Signatures Completed`;
+    }
+
+    if (matrixBody) {
+      if (!rows.length) {
+        matrixBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No supplier quotations encoded yet for ${escapeHtml(
+          req.rf_control_no
+        )}.</td></tr>`;
+      } else {
+        matrixBody.innerHTML = rows
+          .map((q) => {
             const totalBid = Number(q.qty) * Number(q.unitPrice);
             return `
-        <tr class="${q.isWinner ? 'winner-row' : ''}">
-          <td>
-            <strong>${q.itemDesc}</strong>
-            <div style="font-size:0.76rem;color:var(--text-muted);">${q.qty} ${q.unit}</div>
-          </td>
-          <td>
-            <strong>${q.supplier}</strong>
-            <div style="font-size:0.76rem;color:var(--text-muted);">Brand: ${q.brand} • ${q.terms}</div>
-          </td>
-          <td>${formatPeso(q.unitPrice)}</td>
-          <td><strong>${formatPeso(totalBid)}</strong></td>
-          <td>
-            <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
-              <input
-                type="radio"
-                name="winner-${q.reqNo}-${q.itemId}"
-                ${q.isWinner ? 'checked' : ''}
-                onchange="selectWinner(${q.id}, '${q.reqNo}', '${q.itemId}')"
-              />
-              ${q.isWinner ? '<span class="winner-badge">Winning Bid</span>' : '<span>Select</span>'}
-            </label>
-          </td>
-        </tr>`;
+              <tr class="${q.isWinner ? 'winner-row' : ''}">
+                <td>
+                  <strong>${escapeHtml(q.itemDesc)}</strong>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">${q.qty} ${escapeHtml(q.unit)}</div>
+                </td>
+                <td>
+                  <strong>${escapeHtml(q.supplier)}</strong>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">Brand: ${escapeHtml(
+                    q.brand
+                  )} • ${escapeHtml(q.terms)}</div>
+                </td>
+                <td>${formatPeso(q.unitPrice)}</td>
+                <td><strong>${formatPeso(totalBid)}</strong></td>
+                <td>
+                  <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input
+                      type="radio"
+                      name="winner-${escapeHtml(aoc.reqNo)}-${q.itemIndex}"
+                      ${q.isWinner ? 'checked' : ''}
+                      onchange="selectBacWinner('${escapeHtml(aoc.reqNo)}', ${q.id}, ${q.itemIndex})"
+                    />
+                    ${q.isWinner ? '<span class="winner-badge">Winning Supplier</span>' : '<span>Select</span>'}
+                  </label>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+    }
+
+    const winners = rows.filter((q) => q.isWinner);
+    const totalAwardValue = winners.reduce((sum, w) => sum + Number(w.qty) * Number(w.unitPrice), 0);
+    if (matrixWinnerSummary) {
+      matrixWinnerSummary.textContent = winners.length
+        ? `${winners.length} winning supplier line(s) selected — Combined Award Total: ${formatPeso(totalAwardValue)}`
+        : 'Select a winning supplier for each quoted item before submitting.';
+    }
+
+    if (approvalReqSummary) {
+      approvalReqSummary.innerHTML = `
+        <div>
+          <strong>${escapeHtml(req.rf_control_no)}</strong> &bull; ${escapeHtml(req.department)}
+          <div style="color:var(--text-muted);font-size:0.78rem;">${escapeHtml(req.purpose)}</div>
+        </div>
+        <div><strong>Total Awarded Value: ${formatPeso(totalAwardValue)}</strong></div>
+      `;
+    }
+
+    if (winningSuppliersGrid) {
+      if (!winners.length) {
+        winningSuppliersGrid.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;">No winning suppliers selected yet. Select winning bids in the AOC Matrix first.</div>`;
+      } else {
+        winningSuppliersGrid.innerHTML = winners
+          .map(
+            (w) => `
+              <div class="winner-award-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                  <span class="winner-badge">AWARDED WINNER</span>
+                  <strong style="font-size:0.86rem;">${formatPeso(Number(w.qty) * Number(w.unitPrice))}</strong>
+                </div>
+                <strong style="margin-top:0.2rem;">${escapeHtml(w.supplier)}</strong>
+                <div style="font-size:0.8rem;">${escapeHtml(w.itemDesc)} (${w.qty} ${escapeHtml(w.unit)} @ ${formatPeso(
+              w.unitPrice
+            )})</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Brand: ${escapeHtml(w.brand)} • ${escapeHtml(
+              w.terms
+            )}</div>
+              </div>`
+          )
+          .join('');
+      }
+    }
+
+    if (committeeSignaturesList) {
+      const slotTitles = ['BAC Secretary', 'BAC Member 1', 'BAC Member 2', 'BAC Chairperson'];
+      const sigs = aoc.signatures || [];
+      committeeSignaturesList.innerHTML = slotTitles
+        .map((slot, idx) => {
+          const signed = sigs[idx];
+          return `
+            <div class="sig-slot-card ${signed ? 'signed' : ''}">
+              <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${escapeHtml(
+                slot
+              )}</span>
+              <strong>${signed ? escapeHtml(signed.signerName) : 'Awaiting Signature'}</strong>
+              <small style="font-size:0.74rem;color:var(--text-muted);">${
+                signed ? `Signed: ${escapeHtml(signed.signedAt)}` : 'Pending committee sign-off'
+              }</small>
+            </div>`;
         })
         .join('');
-}
+    }
 
-window.selectWinner = function (quoteId, reqNo, itemId) {
-    quotations = quotations.map((q) => {
-        if (q.reqNo === reqNo && q.itemId === itemId) {
-            return { ...q, isWinner: q.id === quoteId };
-        }
-        return q;
+    if (committeeApproveBtn) {
+      committeeApproveBtn.disabled = isFinal || !winners.length;
+      committeeApproveBtn.textContent = isFinal
+        ? 'AOC Finalized (Sent to PO Hub)'
+        : `Approve & Sign AOC (${sigCount}/${totalSig})`;
+    }
+  }
+
+  window.selectBacWinner = function (reqNo, quoteId, itemIndex) {
+    Store.selectAocWinner({ reqNo, quoteId, itemIndex });
+    renderMatrixAndApprovals();
+    showBanner(`Updated winning supplier selection on AOC for ${reqNo}.`);
+  };
+
+  function switchBacSection(section) {
+    activeSection = section || 'canvass';
+    if (activeSection !== 'menu') {
+      lastNonMenuSection = activeSection;
+    }
+
+    const meta = VIEW_META[activeSection] || VIEW_META.canvass;
+    if (bacHeaderEyebrow) bacHeaderEyebrow.textContent = meta.eyebrow;
+    if (bacViewTitle) bacViewTitle.textContent = meta.title;
+    if (bacHeaderSub) bacHeaderSub.textContent = meta.sub;
+
+    const isMenu = activeSection === 'menu';
+    bacMenuSection?.classList.toggle('hidden', !isMenu);
+    bacCanvassFormSection?.classList.toggle('hidden', activeSection !== 'canvass');
+    bacMatrixSection?.classList.toggle('hidden', activeSection !== 'matrix');
+    bacApprovalsSection?.classList.toggle('hidden', activeSection !== 'approvals');
+
+    if (openMenuBtn) {
+      openMenuBtn.classList.remove('hidden');
+      openMenuBtn.classList.toggle('active', isMenu);
+      openMenuBtn.setAttribute('aria-expanded', isMenu ? 'true' : 'false');
+    }
+
+    const highlightTarget = isMenu ? lastNonMenuSection : activeSection;
+    document.querySelectorAll('.menu-option-card[data-section]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.section === highlightTarget);
     });
-    renderMatrix();
-};
 
-quotationForm?.addEventListener('submit', (e) => {
+    renderMatrixAndApprovals();
+  }
+
+  quotationForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const reqNo = reqSelect.value;
-    const itemId = targetItemSelect.value;
-    const itemObj = (reqItemsByControl[reqNo] || []).find((i) => i.id === itemId);
+    const req = getSelectedRequisition();
+    if (!req) {
+      showBanner('No approved requisition selected.', true);
+      return;
+    }
+    const itemIndex = Number(targetItemSelect?.value || 0);
+    const itemObj = (req.items || [])[itemIndex];
     const supplier = document.getElementById('supplierName').value.trim();
     const brand = document.getElementById('itemBrand').value.trim();
     const unitPrice = parseFloat(document.getElementById('quotedPrice').value || 0);
     const terms = document.getElementById('deliveryTerms').value.trim();
 
-    const hasWinnerForItem = quotations.some((q) => q.reqNo === reqNo && q.itemId === itemId && q.isWinner);
+    if (!supplier || !brand || !terms || unitPrice <= 0) {
+      showBanner('Please fill in all quotation details cleanly.', true);
+      return;
+    }
 
-    quotations.push({
-        id: Date.now(),
-        reqNo,
-        itemId,
-        itemDesc: itemObj ? itemObj.desc : 'Item',
-        qty: itemObj ? itemObj.qty : 1,
-        unit: itemObj ? itemObj.unit : 'unit',
-        supplier,
-        brand,
-        unitPrice,
-        terms,
-        isWinner: !hasWinnerForItem
+    Store.addAocQuotation({
+      reqNo: req.rf_control_no,
+      itemIndex,
+      itemDesc: itemObj ? itemObj.description || itemObj.desc : 'Item',
+      qty: itemObj ? itemObj.qty : 1,
+      unit: itemObj ? itemObj.unit : 'unit',
+      supplier,
+      brand,
+      unitPrice,
+      terms,
     });
 
     quotationForm.reset();
     populateItemOptions();
-    renderMatrix();
-    showBanner(`UI Preview: Added quotation from ${supplier} for ${reqNo}.`);
-});
+    renderMatrixAndApprovals();
+    showBanner(`Added quotation from ${supplier} for ${req.rf_control_no}.`);
+  });
 
-submitCommitteeBtn?.addEventListener('click', () => {
-    aocStatusPill.textContent = 'For Committee Approval';
-    showBanner(`UI Preview: AOC for ${reqSelect.value} submitted to BAC Committee.`);
-});
-
-committeeApproveBtn?.addEventListener('click', () => {
-    if (signaturesCount < totalSignatories) {
-        signaturesCount += 1;
+  submitCommitteeBtn?.addEventListener('click', () => {
+    const req = getSelectedRequisition();
+    if (!req) return;
+    const aoc = Store.ensureAocForReq(req.rf_control_no);
+    if (!(aoc.quotations || []).some((q) => q.isWinner)) {
+      showBanner('Please select at least one winning supplier before submitting AOC.', true);
+      return;
     }
-    if (signaturesCount >= totalSignatories) {
-        aocStatusPill.textContent = 'AOC Finalized (Ready for PO)';
-        showBanner(`UI Preview: All committee signatures complete! ${reqSelect.value} is ready for Purchase Order.`);
+    Store.submitAocForApproval(req.rf_control_no);
+    renderMatrixAndApprovals();
+    showBanner(`AOC for ${req.rf_control_no} submitted to BAC Committee for approval.`);
+  });
+
+  committeeApproveBtn?.addEventListener('click', () => {
+    const req = getSelectedRequisition();
+    if (!req) return;
+    let currentUserName = document.body.dataset.userName || 'Clarissa Lim';
+    try {
+      const u = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
+      if (u?.full_name) currentUserName = u.full_name;
+    } catch (e) {
+      // ignore
+    }
+
+    const updated = Store.signAocCommittee({
+      reqNo: req.rf_control_no,
+      signerName: currentUserName,
+      signerRole: document.body.dataset.userRole || 'BAC Secretary',
+    });
+
+    renderMatrixAndApprovals();
+    if (updated?.status === 'AOC Finalized (Ready for PO)') {
+      showBanner(
+        `All committee signatures complete! ${req.rf_control_no} winning supplier awards are now queued in Procurement PO Hub.`
+      );
+    } else if (updated) {
+      showBanner(
+        `Recorded committee signature (${updated.signatures.length}/${updated.requiredSignatures}) for ${req.rf_control_no}.`
+      );
+    }
+  });
+
+  openMenuBtn?.addEventListener('click', () => {
+    if (activeSection === 'menu') {
+      switchBacSection(lastNonMenuSection || 'canvass');
     } else {
-        aocStatusPill.textContent = 'Partial Committee Approval';
-        showBanner(`UI Preview: Recorded 1 committee signature (${signaturesCount}/${totalSignatories}).`);
+      switchBacSection('menu');
     }
-    renderMatrix();
-});
+  });
 
-const bacMenuSection = document.getElementById('bacMenuSection');
-const bacActiveView = document.getElementById('bacActiveView');
-const bacCanvassFormSection = document.getElementById('bacCanvassFormSection');
-const bacMatrixSection = document.getElementById('bacMatrixSection');
-const bacViewTitle = document.getElementById('bacViewTitle');
-const openMenuBtn = document.getElementById('openMenuBtn');
-
-function switchBacSection(section) {
-    bacMenuSection?.classList.add('hidden');
-    bacActiveView?.classList.remove('hidden');
-
-    if (section === 'canvass') {
-        bacCanvassFormSection?.classList.remove('hidden');
-        bacMatrixSection?.classList.add('hidden');
-        if (bacViewTitle) bacViewTitle.textContent = 'Canvassing — Add Supplier Quotation';
-    } else if (section === 'approvals') {
-        bacCanvassFormSection?.classList.add('hidden');
-        bacMatrixSection?.classList.remove('hidden');
-        if (bacViewTitle) bacViewTitle.textContent = 'BAC Committee Approvals';
-    } else {
-        bacCanvassFormSection?.classList.add('hidden');
-        bacMatrixSection?.classList.remove('hidden');
-        if (bacViewTitle) bacViewTitle.textContent = 'AOC Comparison Matrix';
-    }
-    renderMatrix();
-}
-
-openMenuBtn?.addEventListener('click', () => {
-    bacActiveView?.classList.add('hidden');
-    bacMenuSection?.classList.remove('hidden');
-});
-
-document.querySelectorAll('.menu-option-card[data-section]').forEach((btn) => {
+  document.querySelectorAll('.menu-option-card[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => switchBacSection(btn.dataset.section));
-});
+  });
 
-reqSelect?.addEventListener('change', () => {
+  goToMatrixBtn?.addEventListener('click', () => switchBacSection('matrix'));
+  goToApprovalsBtn?.addEventListener('click', () => switchBacSection('approvals'));
+
+  reqSelect?.addEventListener('change', () => {
     populateItemOptions();
-    renderMatrix();
-});
+    renderMatrixAndApprovals();
+  });
 
-populateItemOptions();
-switchBacSection('canvass');
+  Store.subscribeToStorage(() => {
+    populateReqSelector(true);
+    populateItemOptions();
+    renderMatrixAndApprovals();
+  });
+
+  populateReqSelector(false);
+  populateItemOptions();
+  switchBacSection('canvass');
+})();

@@ -2,199 +2,189 @@
 <html lang="en" data-theme="light">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Warehouse Receiving &amp; Archive — LEYECO III Requisition System</title>
-    <link rel="stylesheet" href="../../css/theme.css" />
-    <link rel="stylesheet" href="../../css/warehouse/receiving.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warehouse Receiving &amp; Archive — LEYECO III Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/warehouse/receiving.css" />
 </head>
 
 <body data-user-name="Ramonito Villanueva" data-user-role="Warehouse Head" data-user-dept="Warehouse">
-    <div class="bg-orb orb-1"></div>
-    <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
 
-    <header class="topbar">
-        <div class="brand">
-            <div class="brand-badge">LY</div>
-            <div>
-                <div class="brand-title">LEYECO III</div>
-                <div class="brand-sub">Warehouse Receiving &amp; Archive</div>
-            </div>
-        </div>
-
-        <div class="topbar-actions"></div>
-    </header>
-
-    <div class="app-layout layout-single-col">
-        <main class="main-content">
-            <!-- DEDICATED WAREHOUSE MENU VIEW -->
-            <section class="panel-card hidden" id="whMenuSection">
-                <div class="panel-head">
-                    <div>
-                        <span class="eyebrow">Warehouse &amp; Records</span>
-                        <h2>Warehouse Menu</h2>
-                        <span class="panel-hint">Select a workspace view below</span>
-                    </div>
-                </div>
-
-                <div class="menu-hub-grid">
-                    <button type="button" class="menu-option-card" data-view="deliveries">
-                        <div class="menu-option-top">
-                            <strong>Log Deliveries</strong>
-                            <span class="pill-count" id="incomingBadge">0</span>
-                        </div>
-                        <small>Verify incoming Purchase Orders and record delivered quantities.</small>
-                    </button>
-
-                    <button type="button" class="menu-option-card" data-view="archive">
-                        <div class="menu-option-top">
-                            <strong>Completed Archive</strong>
-                            <span class="pill-count success" id="archiveBadge">0</span>
-                        </div>
-                        <small>Search completed requisitions, PO numbers, and receiving records.</small>
-                    </button>
-
-                    <a href="../approvals/warehouse_check.html" class="menu-option-card">
-                        <div class="menu-option-top">
-                            <strong>FM-PUR-05 Inventory Check</strong>
-                            <span class="menu-badge">Open &rarr;</span>
-                        </div>
-                        <small>Verify warehouse stock balances on incoming FM-PUR-05 forms.</small>
-                    </a>
-                </div>
-
-                <div class="workflow-note">
-                    <strong>Receiving Flow</strong>
-                    <small>1. Items arrive at warehouse &rarr; 2. Verify vs. original PO &rarr; 3. Log received quantities &rarr; 4. Mark Completed &rarr; Archive</small>
-                </div>
-            </section>
-
-            <!-- ACTIVE WAREHOUSE VIEW -->
-            <div id="whActiveView" class="view-section">
-            <div class="page-header">
-                <div>
-                    <span class="eyebrow">Phase 6 • Receiving &amp; Archive</span>
-                    <h1 id="whViewTitle">Warehouse Receiving — Log Deliveries</h1>
-                    <p>Verify incoming deliveries against purchase orders, mark completed requisitions, and search
-                        archived records.</p>
-                </div>
-                <button type="button" id="openMenuBtn" class="ghost-3d-btn">&#9776; Menu</button>
-            </div>
-
-            <div id="whBanner" class="alert-banner hidden"></div>
-
-            <!-- Summary Cards -->
-            <section class="stats-grid">
-                <div class="stat-card">
-                    <span class="stat-label">Awaiting Delivery</span>
-                    <strong class="stat-value" id="statIncoming">0</strong>
-                    <small>Open POs for receiving</small>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Completed &amp; Archived</span>
-                    <strong class="stat-value" id="statArchived">0</strong>
-                    <small>Fully logged &amp; filed</small>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Total Logged Value</span>
-                    <strong class="stat-value" id="statLoggedValue">₱0.00</strong>
-                    <small>Verified warehouse stock</small>
-                </div>
-            </section>
-
-            <!-- Incoming POs / Log Deliveries Table -->
-            <section class="panel-card" id="deliveriesSection">
-                <div class="panel-head">
-                    <h2>Incoming Purchase Orders (Log Deliveries)</h2>
-                    <span class="panel-hint">Select Inspect / Log Delivery to check items against PO</span>
-                </div>
-
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>PO &amp; Control No.</th>
-                                <th>Supplier</th>
-                                <th>Department</th>
-                                <th>Items</th>
-                                <th>Status</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="incomingPoBody"></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Delivery Verification & Inspection Panel -->
-            <section class="panel-card hidden" id="deliveryInspectionCard">
-                <div class="panel-head">
-                    <div>
-                        <span class="eyebrow">PO Verification Checklist</span>
-                        <h2 id="inspectPoTitle">Log Delivery</h2>
-                    </div>
-                    <button type="button" id="closeInspectBtn" class="ghost-3d-btn">Close</button>
-                </div>
-
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Item Description</th>
-                                <th>Ordered Qty</th>
-                                <th>Received Qty</th>
-                                <th>Check Match</th>
-                            </tr>
-                        </thead>
-                        <tbody id="inspectionItemsBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="field-group remarks-box">
-                    <label for="deliveryRemarks">Receiving Notes / Discrepancy Remarks (Optional)</label>
-                    <input type="text" id="deliveryRemarks"
-                        placeholder="e.g., Complete delivery in good condition, DR #4412" />
-                </div>
-
-                <div class="decision-actions">
-                    <button type="button" id="completeDeliveryBtn" class="primary-3d-btn">Mark Completed &amp; Move to
-                        Archive</button>
-                </div>
-            </section>
-
-            <!-- Searchable Archive Section -->
-            <section class="panel-card hidden" id="archiveSection">
-                <div class="panel-head">
-                    <div>
-                        <h2>Completed Requisitions Archive</h2>
-                        <span class="panel-hint">Search by Control Number (REQ), PO Number, or Department</span>
-                    </div>
-                    <input type="text" id="archiveSearch" class="mini-search"
-                        placeholder="Search Control No. or Department..." />
-                </div>
-
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Control No.</th>
-                                <th>PO Number</th>
-                                <th>Department</th>
-                                <th>Supplier</th>
-                                <th>Completed Date</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="archiveTableBody"></tbody>
-                    </table>
-                </div>
-            </section>
-            </div>
-        </main>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">LY</div>
+      <div>
+        <div class="brand-title">LEYECO III</div>
+        <div class="brand-sub">Warehouse Receiving &amp; Archive</div>
+      </div>
     </div>
 
-    <script src="../../js/components/user_popover.js"></script>
-    <script src="../../js/warehouse/receiving.js"></script>
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="app-layout layout-single-col">
+    <main class="main-content">
+      <!-- Persistent Header (Burger Menu button stays visible across all views) -->
+      <div class="page-header" id="whPageHeader">
+        <div>
+          <span class="eyebrow" id="whHeaderEyebrow">Phase 6 • Receiving &amp; Archive</span>
+          <h1 id="whViewTitle">Warehouse Receiving — Log Deliveries</h1>
+          <p id="whHeaderSub">Verify incoming deliveries against Purchase Orders, mark completed requisitions, and search archived records.</p>
+        </div>
+        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
+      </div>
+
+      <div id="whBanner" class="alert-banner hidden"></div>
+
+      <!-- DEDICATED WAREHOUSE MENU VIEW -->
+      <section class="panel-card hidden" id="whMenuSection">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Warehouse &amp; Records</span>
+            <h2>Warehouse Menu</h2>
+            <span class="panel-hint">Select one workspace panel below (displays one single view at a time)</span>
+          </div>
+        </div>
+
+        <div class="menu-hub-grid">
+          <button type="button" class="menu-option-card" data-view="deliveries">
+            <div class="menu-option-top">
+              <strong>Log Deliveries</strong>
+              <span class="pill-count" id="incomingBadge">0</span>
+            </div>
+            <small>Verify incoming Purchase Orders against ordered quantities and record delivery notes.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="archive">
+            <div class="menu-option-top">
+              <strong>Completed Archive</strong>
+              <span class="pill-count success" id="archiveBadge">0</span>
+            </div>
+            <small>Search completed requisitions and Purchase Orders by Control Number or Department.</small>
+          </button>
+
+          <a href="../approvals/warehouse_check.html" class="menu-option-card">
+            <div class="menu-option-top">
+              <strong>FM-PUR-05 Inventory Check</strong>
+              <span class="menu-badge">Open &rarr;</span>
+            </div>
+            <small>Verify warehouse stock balances on incoming FM-PUR-05 forms.</small>
+          </a>
+        </div>
+
+        <div class="workflow-note">
+          <strong>Receiving Flow</strong>
+          <small>1. PO arrives from Procurement &rarr; 2. Verify delivered items &amp; quantities vs. PO &rarr; 3. Mark Completed &rarr; 4. Filed into Searchable Archive</small>
+        </div>
+      </section>
+
+      <!-- VIEW 1 (DEFAULT): INCOMING PURCHASE ORDERS TABLE -->
+      <section class="panel-card" id="deliveriesSection">
+        <div class="panel-head">
+          <div>
+            <h2>Incoming Purchase Orders (Log Deliveries)</h2>
+            <span class="panel-hint">Click Log Delivery to verify received items against the Purchase Order</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>PO &amp; Control No.</th>
+                <th>Supplier</th>
+                <th>Department</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="incomingPoBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DELIVERY VERIFICATION & INSPECTION PANEL (Shown Alone) -->
+      <section class="panel-card hidden" id="deliveryInspectionCard">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">PO Verification Checklist</span>
+            <h2 id="inspectPoTitle">Log Delivery</h2>
+          </div>
+          <button type="button" id="closeInspectBtn" class="ghost-3d-btn">&larr; Back to Open POs</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item Description</th>
+                <th>Ordered Qty</th>
+                <th>Received Qty</th>
+                <th>Check Match</th>
+              </tr>
+            </thead>
+            <tbody id="inspectionItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="field-group remarks-box">
+          <label for="deliveryRemarks">Receiving Notes / Discrepancy Remarks (Optional)</label>
+          <input type="text" id="deliveryRemarks" placeholder="e.g., Complete delivery in good condition, DR #4412" />
+        </div>
+
+        <div class="decision-actions">
+          <button type="button" id="completeDeliveryBtn" class="primary-3d-btn">Mark Completed &amp; Move to Archive</button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SEARCHABLE COMPLETED ARCHIVE (Shown Alone) -->
+      <section class="panel-card hidden" id="archiveSection">
+        <div class="panel-head">
+          <div>
+            <h2>Completed Requisitions Archive</h2>
+            <span class="panel-hint">Filter archived records by Control Number (RF), PO Number, or Department</span>
+          </div>
+          <div class="archive-filters" style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="archiveSearch" class="mini-search" placeholder="Search Control No. (RF/PO) or Department..." />
+            <select id="archiveDeptFilter" class="filter-select" aria-label="Filter archive by department">
+              <option value="">All Departments</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Finance">Finance</option>
+              <option value="IT">IT</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="BAC">BAC</option>
+              <option value="Administration">Administration</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Control No.</th>
+                <th>PO Number</th>
+                <th>Department</th>
+                <th>Supplier</th>
+                <th>Completed Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="archiveTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/warehouse/receiving.js"></script>
 </body>
 
 </html>

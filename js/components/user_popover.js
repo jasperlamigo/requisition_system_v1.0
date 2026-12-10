@@ -522,6 +522,75 @@
     }
   }
 
+  function getPortalNotifications(roleKey) {
+    if (global.LeyecoRequisitionStore?.getNotifications) {
+      return global.LeyecoRequisitionStore.getNotifications(roleKey);
+    }
+    try {
+      const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
+      if (!roleKey) return list;
+      const norm = String(roleKey).toLowerCase();
+      return list.filter((n) => {
+        const t = String(n.targetRole || 'All').toLowerCase();
+        return t === 'all' || t === norm || (norm.includes('bac') && t.includes('bac')) || (norm.includes('warehouse') && t.includes('warehouse'));
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function renderTopbarNotifications() {
+    const identity = resolveUserIdentity();
+    const listEl = document.getElementById('notifPopoverList');
+    const badgeEl = document.getElementById('notifCountBadge');
+    if (!listEl || !badgeEl) return;
+
+    const items = getPortalNotifications(identity.roleKey);
+    const unread = items.filter((n) => !n.read).length;
+
+    badgeEl.textContent = String(unread);
+    badgeEl.classList.toggle('hidden', unread === 0);
+
+    if (!items.length) {
+      listEl.innerHTML = `<div class="notif-empty">No status or signature alerts right now.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items
+      .slice(0, 12)
+      .map(
+        (n) => `
+          <button type="button" class="notif-item ${n.read ? '' : 'unread'}" data-notif-id="${n.id}">
+            <div class="notif-item-top">
+              <strong>${escapeHtml(n.title)}</strong>
+              ${n.read ? '' : '<span style="width:7px;height:7px;border-radius:50%;background:var(--primary);display:inline-block;"></span>'}
+            </div>
+            <p>${escapeHtml(n.message)}</p>
+            <small>${escapeHtml(n.timestamp || '')}</small>
+          </button>`
+      )
+      .join('');
+
+    listEl.querySelectorAll('.notif-item[data-notif-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.notifId);
+        if (global.LeyecoRequisitionStore?.markNotificationRead) {
+          global.LeyecoRequisitionStore.markNotificationRead(id);
+        } else {
+          try {
+            const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
+            const hit = list.find((item) => Number(item.id) === id);
+            if (hit) hit.read = true;
+            localStorage.setItem('leyeco_notifications_v1', JSON.stringify(list));
+          } catch (e) {
+            // ignore
+          }
+        }
+        renderTopbarNotifications();
+      });
+    });
+  }
+
   function initTopbarUserPopover() {
     const container = document.querySelector('.topbar-actions');
     if (!container) return;
@@ -529,6 +598,28 @@
     const identity = resolveUserIdentity();
 
     container.innerHTML = `
+      <div class="notif-menu-wrap" id="notifMenuWrap">
+        <button
+          type="button"
+          class="notif-bell-btn"
+          id="notifBellBtn"
+          aria-label="Notifications"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-count-badge hidden" id="notifCountBadge">0</span>
+        </button>
+
+        <div class="notif-popover-card" id="notifPopoverCard" role="region" aria-label="Status and signature notifications">
+          <div class="notif-head">
+            <strong>Notifications</strong>
+            <button type="button" id="notifMarkAllBtn" class="notif-mark-all-btn">Mark all read</button>
+          </div>
+          <div id="notifPopoverList" class="notif-list"></div>
+        </div>
+      </div>
+
       <div class="user-menu-wrap" id="userMenuWrap">
         <button
           type="button"
@@ -569,9 +660,40 @@
 
     const wrap = document.getElementById('userMenuWrap');
     const pillBtn = document.getElementById('userPillBtn');
+    const notifWrap = document.getElementById('notifMenuWrap');
+    const notifBtn = document.getElementById('notifBellBtn');
+
+    notifBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wrap?.classList.remove('open');
+      pillBtn?.setAttribute('aria-expanded', 'false');
+      const isOpen = notifWrap.classList.toggle('open');
+      notifBtn.setAttribute('aria-expanded', String(isOpen));
+      renderTopbarNotifications();
+    });
+
+    document.getElementById('notifMarkAllBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (global.LeyecoRequisitionStore?.markAllNotificationsRead) {
+        global.LeyecoRequisitionStore.markAllNotificationsRead(resolveUserIdentity().roleKey);
+      } else {
+        try {
+          const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
+          list.forEach((n) => {
+            n.read = true;
+          });
+          localStorage.setItem('leyeco_notifications_v1', JSON.stringify(list));
+        } catch (err) {
+          // ignore
+        }
+      }
+      renderTopbarNotifications();
+    });
 
     pillBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
+      notifWrap?.classList.remove('open');
+      notifBtn?.setAttribute('aria-expanded', 'false');
       const isOpen = wrap.classList.toggle('open');
       pillBtn.setAttribute('aria-expanded', String(isOpen));
     });
@@ -581,12 +703,22 @@
         wrap.classList.remove('open');
         pillBtn?.setAttribute('aria-expanded', 'false');
       }
+      if (notifWrap && !notifWrap.contains(e.target)) {
+        notifWrap.classList.remove('open');
+        notifBtn?.setAttribute('aria-expanded', 'false');
+      }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && wrap?.classList.contains('open')) {
-        wrap.classList.remove('open');
-        pillBtn?.setAttribute('aria-expanded', 'false');
+      if (e.key === 'Escape') {
+        if (wrap?.classList.contains('open')) {
+          wrap.classList.remove('open');
+          pillBtn?.setAttribute('aria-expanded', 'false');
+        }
+        if (notifWrap?.classList.contains('open')) {
+          notifWrap.classList.remove('open');
+          notifBtn?.setAttribute('aria-expanded', 'false');
+        }
       }
     });
 
@@ -599,6 +731,7 @@
       openSettingsModal();
     });
 
+    renderTopbarNotifications();
     applyTheme(getSavedTheme());
   }
 
@@ -607,6 +740,7 @@
       applyTheme(getSavedTheme());
     }
     refreshTopbarIdentity();
+    renderTopbarNotifications();
   });
 
   if (document.readyState === 'loading') {
@@ -617,6 +751,7 @@
 
   global.LeyecoUserPopover = {
     refresh: refreshTopbarIdentity,
+    refreshNotifications: renderTopbarNotifications,
     applyTheme,
     toggleTheme,
     openSettingsModal,

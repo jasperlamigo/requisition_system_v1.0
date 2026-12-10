@@ -27,34 +27,49 @@
   <div class="admin-layout layout-single-col">
     <!-- Main Workspace -->
     <main class="main-content">
+      <!-- Persistent Top Header (Burger Menu button stays visible on every view) -->
+      <div class="page-header" id="adminPageHeader">
+        <div>
+          <span class="eyebrow" id="adminHeaderEyebrow">Administrator Access • Accounts</span>
+          <h1 id="adminHeaderTitle">Account Approvals</h1>
+          <p id="adminHeaderSub">Review newly registered staff accounts and assign initial system roles.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button type="button" id="refreshAdminViewBtn" class="secondary-btn">Refresh</button>
+          <button type="button" id="adminBurgerBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
+        </div>
+      </div>
+
+      <div id="adminMessage" class="alert-banner hidden"></div>
+
       <!-- DEDICATED ADMIN MENU VIEW (Hidden while inside active view) -->
       <section id="adminMenuSection" class="panel-card tab-section hidden">
         <div class="panel-head">
           <div>
             <span class="eyebrow">Administration</span>
             <h2>Admin Control Menu</h2>
-            <span class="panel-hint">Select a module to review accounts, inspect the requisition pipeline, or audit e-signatures</span>
+            <span class="panel-hint">Select one workspace view below (displays one single view at a time)</span>
           </div>
         </div>
 
         <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-tab="approvals">
+          <button type="button" class="menu-option-card" data-view="approvals">
             <div class="menu-option-top">
               <strong>Account Approvals</strong>
-              <span class="pill-count" id="sidebarPendingCount">0</span>
+              <span class="pill-count" id="menuPendingUsersCount">0</span>
             </div>
             <small>Review newly registered staff accounts and assign initial system roles.</small>
           </button>
 
-          <button type="button" class="menu-option-card" data-tab="active-users">
+          <button type="button" class="menu-option-card" data-view="active-users">
             <div class="menu-option-top">
               <strong>Active Users &amp; Roles</strong>
-              <span class="menu-badge">Directory</span>
+              <span class="pill-count success" id="menuActiveUsersCount">0</span>
             </div>
             <small>Update staff roles and activate or deactivate portal accounts.</small>
           </button>
 
-          <button type="button" class="menu-option-card" data-tab="requisitions">
+          <button type="button" class="menu-option-card" data-view="requisitions">
             <div class="menu-option-top">
               <strong>Requisition Pipeline</strong>
               <span class="pill-count" id="menuPipelineCount">0</span>
@@ -62,74 +77,56 @@
             <small>Monitor live FM-PUR-05 requisitions across all approval stages.</small>
           </button>
 
-          <button type="button" class="menu-option-card" data-tab="signature-registry">
+          <button type="button" class="menu-option-card" data-view="sig-requests">
             <div class="menu-option-top">
-              <strong>Signature Registry &amp; History</strong>
-              <span class="pill-count" id="sidebarSigRequestCount">0</span>
+              <strong>Pending Change Requests</strong>
+              <span class="pill-count warn" id="menuSigPendingCount">0</span>
             </div>
-            <small>Review pending signature/name change requests and immutable audit logs.</small>
+            <small>Review side-by-side signature or legal name change requests.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="sig-specimens">
+            <div class="menu-option-top">
+              <strong>Active Approver Specimen Signatures</strong>
+              <span class="pill-count success" id="menuSigActiveCount">0</span>
+            </div>
+            <small>Inspect official specimen signatures currently authorized for approvals.</small>
+          </button>
+
+          <button type="button" class="menu-option-card" data-view="sig-history">
+            <div class="menu-option-top">
+              <strong>Audit History</strong>
+              <span class="pill-count" id="menuSigHistoryCount">0</span>
+            </div>
+            <small>Inspect immutable approver signature history and audit records.</small>
           </button>
         </div>
       </section>
 
-      <div id="usersTabSection" class="tab-section">
-      <div class="page-header">
-        <div>
-          <span class="eyebrow">Administrator Access</span>
-          <h1 id="usersSectionTitle">Account Approval &amp; Role Assignment</h1>
-          <p id="usersSectionSub">Review newly registered staff accounts, assign system roles, and manage active access.</p>
-        </div>
-        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-          <button type="button" id="refreshUsersBtn" class="secondary-btn">Refresh List</button>
-          <button type="button" class="ghost-3d-btn" data-open-admin-menu>&#9776; Menu</button>
-        </div>
-      </div>
-
-      <div id="adminMessage" class="alert-banner hidden"></div>
-
-      <!-- KPI Summary Cards -->
-      <section class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Pending Approval</span>
-          <strong class="stat-value" id="statPending">0</strong>
-          <small>Awaiting admin activation</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Active Accounts</span>
-          <strong class="stat-value" id="statActive">0</strong>
-          <small>Enabled with assigned roles</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Deactivated / Rejected</span>
-          <strong class="stat-value" id="statInactive">0</strong>
-          <small>Restricted from portal</small>
-        </div>
-      </section>
-
-      <!-- Search & Department Filter -->
-      <section class="toolbar">
-        <input
-          type="text"
-          id="userSearch"
-          class="search-input"
-          placeholder="Search by name, email, or department..."
-        />
-        <select id="deptFilter" class="filter-select">
-          <option value="">All Departments</option>
-          <option value="Finance">Finance</option>
-          <option value="Engineering">Engineering</option>
-          <option value="Procurement">Procurement</option>
-          <option value="Warehouse">Warehouse</option>
-          <option value="BAC">BAC</option>
-          <option value="Administration">Administration</option>
-        </select>
-      </section>
-
-      <!-- Pending Accounts Card -->
-      <section class="panel-card" id="pendingUsersPanel">
+      <!-- VIEW 1 (DEFAULT): ACCOUNT APPROVALS -->
+      <section id="pendingUsersView" class="panel-card tab-section">
         <div class="panel-head">
-          <h2>Pending Staff Registrations</h2>
-          <span class="panel-hint">Assign a role before approving</span>
+          <div>
+            <h2>Pending Staff Registrations</h2>
+            <span class="panel-hint">Assign a system role before approving access</span>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="pendingUserSearch"
+              class="mini-search"
+              placeholder="Search name, email, or department..."
+            />
+            <select id="pendingDeptFilter" class="filter-select">
+              <option value="">All Departments</option>
+              <option value="Finance">Finance</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="BAC">BAC</option>
+              <option value="Administration">Administration</option>
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -139,24 +136,44 @@
                 <th>Staff Member</th>
                 <th>Department</th>
                 <th>Registered</th>
+                <th>Status</th>
                 <th>Assign Role</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="pendingUsersBody">
               <tr>
-                <td colspan="5" class="empty-cell">Loading pending accounts...</td>
+                <td colspan="6" class="empty-cell">Loading pending accounts...</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <!-- Active & Managed Users Card -->
-      <section class="panel-card hidden" id="managedUsersPanel">
+      <!-- VIEW 2: ACTIVE USERS & ROLES -->
+      <section id="activeUsersView" class="panel-card tab-section hidden">
         <div class="panel-head">
-          <h2>Active &amp; Managed Users</h2>
-          <span class="panel-hint">Update role or toggle account status</span>
+          <div>
+            <h2>Active Users &amp; Roles Directory</h2>
+            <span class="panel-hint">Update role assignments or toggle portal activation status</span>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="managedUserSearch"
+              class="mini-search"
+              placeholder="Search name, email, role, or dept..."
+            />
+            <select id="managedDeptFilter" class="filter-select">
+              <option value="">All Departments</option>
+              <option value="Finance">Finance</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="BAC">BAC</option>
+              <option value="Administration">Administration</option>
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -178,133 +195,100 @@
           </table>
         </div>
       </section>
-      </div>
 
-      <!-- Requisition Pipeline Tab Section -->
-      <div id="requisitionPipelineSection" class="tab-section hidden">
-        <div class="page-header">
+      <!-- VIEW 3: REQUISITION PIPELINE -->
+      <section id="requisitionPipelineSection" class="panel-card tab-section hidden">
+        <div class="panel-head">
           <div>
-            <span class="eyebrow">Administrator Access • Live Pipeline</span>
-            <h1>Requisition Pipeline</h1>
-            <p>Monitor ongoing and completed FM-PUR-05 requisitions across every stage.</p>
-          </div>
-          <button type="button" class="ghost-3d-btn" data-open-admin-menu>&#9776; Menu</button>
-        </div>
-
-        <section class="panel-card">
-          <div class="panel-head">
             <h2>All System Requisitions</h2>
             <span class="panel-hint">Synced live via localStorage store</span>
           </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>RF Control No.</th>
-                  <th>Requestor &amp; Dept</th>
-                  <th>Purpose</th>
-                  <th>Current Stage</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="adminPipelineBody"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-
-      <!-- Signature Registry & History Tab Section -->
-      <div id="signatureRegistrySection" class="tab-section hidden">
-        <div class="page-header">
-          <div>
-            <span class="eyebrow">Administrator Access • E-Signature Governance</span>
-            <h1>Signature Registry &amp; History</h1>
-            <p>Review pending signature or name change requests, inspect active specimens, and audit immutable signature history.</p>
-          </div>
-          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-            <button type="button" id="refreshRegistryBtn" class="secondary-btn">Refresh Registry</button>
-            <button type="button" class="ghost-3d-btn" data-open-admin-menu>&#9776; Menu</button>
-          </div>
+          <input
+            type="text"
+            id="pipelineSearch"
+            class="mini-search"
+            placeholder="Search control no., requestor, stage..."
+          />
         </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>RF Control No.</th>
+                <th>Requestor &amp; Dept</th>
+                <th>Purpose</th>
+                <th>Current Stage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminPipelineBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-        <div id="sigRegistryBanner" class="alert-banner hidden"></div>
-
-        <section class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">Pending Change Requests</span>
-            <strong class="stat-value" id="statSigPending">0</strong>
-            <small>Awaiting side-by-side review</small>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Active Specimens</span>
-            <strong class="stat-value" id="statSigActive">0</strong>
-            <small>Registered approver signatures</small>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Audit History Records</span>
-            <strong class="stat-value" id="statSigHistory">0</strong>
-            <small>Active &amp; archived entries</small>
-          </div>
-        </section>
-
-        <!-- Pending Signature / Name Change Requests -->
-        <section class="panel-card">
-          <div class="panel-head">
+      <!-- VIEW 4: PENDING CHANGE REQUESTS (Shown Alone) -->
+      <section id="sigRequestsView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
             <h2>Pending Signature / Name Change Requests</h2>
             <span class="panel-hint">Compare current active signature vs. proposed new signature side-by-side</span>
           </div>
-          <div id="pendingSigRequestsContainer" class="sig-compare-list"></div>
-        </section>
+        </div>
+        <div id="pendingSigRequestsContainer" class="sig-compare-list"></div>
+      </section>
 
-        <!-- Active Approver Specimen Registry -->
-        <section class="panel-card">
-          <div class="panel-head">
+      <!-- VIEW 5: ACTIVE APPROVER SPECIMEN SIGNATURES (Shown Alone) -->
+      <section id="sigSpecimensView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
             <h2>Active Approver Specimen Signatures</h2>
             <span class="panel-hint">Official specimen signatures currently authorized for approvals</span>
           </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Approver</th>
-                  <th>Role &amp; Department</th>
-                  <th>Registered Date</th>
-                  <th>Active Specimen Signature</th>
-                </tr>
-              </thead>
-              <tbody id="activeRegistryBody"></tbody>
-            </table>
-          </div>
-        </section>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Approver</th>
+                <th>Role &amp; Department</th>
+                <th>Registered Date</th>
+                <th>Active Specimen Signature</th>
+              </tr>
+            </thead>
+            <tbody id="activeRegistryBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-        <!-- Immutable Signature History & Audit Log -->
-        <section class="panel-card">
-          <div class="panel-head">
+      <!-- VIEW 6: AUDIT HISTORY (Shown Alone) -->
+      <section id="sigHistoryView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
             <h2>Approver Signature History &amp; Audit Log</h2>
-            <input
-              type="text"
-              id="sigHistorySearch"
-              class="search-input"
-              style="max-width: 280px;"
-              placeholder="Filter by approver, role, or reason..."
-            />
+            <span class="panel-hint">Immutable history of registered, superseded, and archived specimens</span>
           </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Date &amp; Time</th>
-                  <th>Approver &amp; Role</th>
-                  <th>Signature Specimen</th>
-                  <th>Status</th>
-                  <th>Reason / Audit Note</th>
-                </tr>
-              </thead>
-              <tbody id="sigHistoryBody"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+          <input
+            type="text"
+            id="sigHistorySearch"
+            class="mini-search"
+            placeholder="Filter by approver, role, or reason..."
+          />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Approver &amp; Role</th>
+                <th>Signature Specimen</th>
+                <th>Status</th>
+                <th>Reason / Audit Note</th>
+              </tr>
+            </thead>
+            <tbody id="sigHistoryBody"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 

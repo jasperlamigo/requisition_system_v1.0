@@ -506,28 +506,50 @@ body::before {
     display: none;
 }
 
+@page {
+    size: auto;
+    margin: 0.4in;
+}
+
 @media print {
 
     .no-print,
-    .bg-orb {
+    .bg-orb,
+    .global-settings-backdrop {
         display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
     }
 
     body::before {
         display: none !important;
     }
 
-    .app-layout {
-        display: block;
-        margin: 0;
-        padding: 0;
+    .app-layout,
+    .main-content,
+    #poDocumentSection {
+        position: static !important;
+        display: block !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
     }
 
-    .panel-card {
-        border: none;
-        box-shadow: none;
-        padding: 0;
-        background: #fff;
+    .panel-card,
+    .printable-paper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        max-width: 820px !important;
+        background: #ffffff !important;
     }
 }
 

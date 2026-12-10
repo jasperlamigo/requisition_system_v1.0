@@ -305,11 +305,23 @@ function tryLocalLogin(email, password) {
   if (!match) {
     return { ok: false, error: "Invalid email or password." };
   }
-  if (match.status === "pending") {
-    return { ok: false, error: "Your account is pending administrator approval." };
+  if (match.status === "pending" || match.status === "deactivated") {
+    return {
+      ok: false,
+      error: "Account status: Pending Admin Approval / Deactivated. Please wait for the Administrator to activate your account and assign your role.",
+    };
   }
   if (match.status !== "active") {
-    return { ok: false, error: "Your account is inactive or restricted. Contact the administrator." };
+    return {
+      ok: false,
+      error: "Account status: Inactive or Restricted (" + (match.status || "inactive") + "). Contact the Administrator.",
+    };
+  }
+  if (!match.role) {
+    return {
+      ok: false,
+      error: "Account status: Pending Admin Approval / Deactivated (No role assigned yet by the Administrator).",
+    };
   }
   return {
     ok: true,

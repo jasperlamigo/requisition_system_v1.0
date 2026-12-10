@@ -1097,233 +1097,222 @@ textarea:focus:not(:disabled),
 .modal-backdrop,
 .sig-modal-backdrop,
 .fm-modal-backdrop,
+.global-settings-backdrop {
+  cursor: pointer;
+}
 
-  .global-settings-backdrop,
-  .leyeco-print-backdrop {
-    cursor: pointer;
-  }
+.modal-card,
+.sig-modal-card,
+.fm-modal-dialog,
+.global-settings-dialog {
+  cursor: default;
+}
 
-  .modal-card,
-  .sig-modal-card,
-  .fm-modal-dialog,
+/* ==========================================================================
+ * Topbar Status & Signature Notifications Popover
+ * ========================================================================== */
+.notif-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
 
-    .global-settings-dialog,
-    .leyeco-print-dialog {
-      cursor: default;
-    }
+.notif-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 38px;
+  padding: 0 0.78rem;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 2px solid rgba(15, 23, 42, 0.22);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
 
-    /* Shared Print Settings Modal & Centered Print Stage */
-    .leyeco-print-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 120;
-      background: rgba(5, 8, 17, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      display: grid;
-      place-items: center;
-      padding: 1rem;
-      overflow-y: auto;
-    }
+[data-theme="dark"] .notif-bell-btn {
+  border-top-color: rgba(255, 255, 255, 0.22);
+  border-bottom-color: rgba(2, 6, 23, 0.75);
+}
 
-    .leyeco-print-backdrop.hidden {
-      display: none !important;
-    }
+.notif-bell-btn:hover,
+.notif-menu-wrap.open .notif-bell-btn {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 10px 22px -6px rgba(29, 78, 216, 0.28),
+    0 0 14px rgba(56, 189, 248, 0.24);
+}
 
-    .leyeco-print-dialog {
-      width: 100%;
-      max-width: 560px;
-      background: var(--surface-solid);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-top: 1px solid rgba(255, 255, 255, 0.52);
-      border-radius: 24px;
-      padding: 1.45rem 1.55rem;
-      box-shadow: var(--shadow-lg);
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      transition: border-color 0.22s ease, box-shadow 0.22s ease;
-    }
+.notif-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
 
-    .leyeco-print-dialog:hover {
-      border-color: rgba(56, 189, 248, 0.58);
-      box-shadow:
-        0 24px 48px -12px rgba(29, 78, 216, 0.28),
-        0 0 18px rgba(56, 189, 248, 0.22);
-    }
+.notif-count-badge.hidden {
+  display: none;
+}
 
-    .leyeco-print-head h3 {
-      margin: 0.2rem 0 0.25rem;
-      font-size: 1.18rem;
-      font-weight: 800;
-    }
+.notif-popover-card {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 330px;
+  max-height: 410px;
+  z-index: 76;
+  background: var(--surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 20px;
+  padding: 0.9rem;
+  box-shadow: var(--shadow-lg), 0 0 24px rgba(29, 78, 216, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0) scale(0.98);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
+}
 
-    .leyeco-print-head p {
-      margin: 0;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
+.notif-popover-card::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 0;
+  right: 0;
+  height: 16px;
+}
 
-    .print-field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
+.notif-menu-wrap:hover .notif-popover-card,
+.notif-menu-wrap:focus-within .notif-popover-card,
+.notif-menu-wrap.open .notif-popover-card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+}
 
-    .print-field-group label {
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: var(--text);
-    }
+.notif-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
 
-    .print-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.85rem;
-    }
+.notif-head strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
 
-    .print-size-chips {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 0.5rem;
-    }
+.notif-mark-all-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 
-    .print-size-chip {
-      text-align: center;
-      background: var(--input-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-top: 1px solid rgba(255, 255, 255, 0.55);
-      border-bottom: 3px solid rgba(15, 23, 42, 0.22);
-      border-radius: 14px;
-      padding: 0.55rem 0.35rem;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.15rem;
-      font-family: inherit;
-      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  overflow-y: auto;
+  max-height: 310px;
+  padding-right: 2px;
+}
 
-    .print-size-chip strong {
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
+.notif-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.62rem 0.72rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
 
-    .print-size-chip small {
-      font-size: 0.67rem;
-      color: var(--text-muted);
-    }
+.notif-item.unread {
+  border-color: rgba(29, 78, 216, 0.45);
+  background: rgba(29, 78, 216, 0.08);
+}
 
-    .print-size-chip:hover {
-      transform: translate3d(0, -2px, 0);
-      border-color: rgba(56, 189, 248, 0.62);
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
-    }
+.notif-item:hover {
+  border-color: rgba(56, 189, 248, 0.62);
+  box-shadow: 0 6px 14px -6px rgba(29, 78, 216, 0.25);
+}
 
-    .print-size-chip.active {
-      background: rgba(29, 78, 216, 0.14);
-      border-color: var(--primary);
-      color: var(--primary);
-      box-shadow: 0 0 14px rgba(29, 78, 216, 0.22);
-    }
+.notif-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
 
-    .print-size-chip:active {
-      transform: translate3d(0, 2px, 0);
-      border-bottom-width: 1px;
-    }
+.notif-item-top strong {
+  font-size: 0.79rem;
+}
 
-    .print-select {
-      width: 100%;
-      box-sizing: border-box;
-      background: var(--input-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.6rem 0.8rem;
-      font-size: 0.86rem;
-      font-family: inherit;
-    }
+.notif-item p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
 
-    .print-summary-strip {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.65rem 0.85rem;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
+.notif-item small {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
 
-    .leyeco-print-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
+.notif-empty {
+  text-align: center;
+  padding: 1.1rem 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
 
-    #leyecoPrintStage {
-      display: none;
-    }
+/* Shared Filter Select & Mini Search Inputs */
+.filter-select,
+.mini-search {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.56rem 0.85rem;
+  font-size: 0.84rem;
+  font-family: inherit;
+}
 
-    @media (max-width: 600px) {
-      .print-size-chips {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .print-grid-2 {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media print {
-      body.leyeco-printing>*:not(#leyecoPrintStage) {
-        display: none !important;
-      }
-
-      body.leyeco-printing #leyecoPrintStage,
-      body.leyeco-printing #leyecoPrintStage * {
-        visibility: visible !important;
-      }
-
-      #leyecoPrintStage {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: flex-start !important;
-        width: 100% !important;
-        margin: 0 auto !important;
-        padding: 0 !important;
-        background: transparent !important;
-      }
-
-      #leyecoPrintStage .fm-pur-05-scroll {
-        width: 100% !important;
-        overflow: visible !important;
-        padding: 0 !important;
-        margin: 0 auto !important;
-      }
-
-      #leyecoPrintStage .fm-pur-05-sheet,
-      #leyecoPrintStage .fm-pur-sheet,
-      #leyecoPrintStage .printable-paper {
-        position: static !important;
-        left: auto !important;
-        right: auto !important;
-        top: auto !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        max-width: var(--print-sheet-max-width, 7.65in) !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        box-sizing: border-box !important;
-      }
-
-      #leyecoPrintStage .fm-sig-state,
-      #leyecoPrintStage .fm-status-chip {
-        display: none !important;
-      }
-    }
+.mini-search {
+  min-width: 240px;
+}

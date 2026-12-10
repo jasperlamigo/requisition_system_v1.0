@@ -1,239 +1,280 @@
-let poAwards = [
-    {
-        id: 1,
-        reqNo: 'REQ-2026-014',
-        poNo: '',
-        supplier: 'Leyte Power Supply Co.',
-        terms: '15 days delivery • Net 30',
-        department: 'Engineering',
-        purpose: 'Distribution line maintenance materials',
-        status: 'Ready for PO',
-        items: [
-            { desc: 'ACSR Conductor Wire (Phelps Dodge)', unit: 'meter', qty: 120, unitPrice: 92 },
-            { desc: 'Suspension Clamp (Heavy Duty)', unit: 'pc', qty: 20, unitPrice: 235 }
-        ]
+(function () {
+  'use strict';
+
+  const Store = window.LeyecoRequisitionStore;
+  if (!Store) {
+    console.error('LeyecoRequisitionStore not loaded.');
+    return;
+  }
+
+  let activeFilter = 'pending';
+  let lastListFilter = 'pending';
+  let activeScreen = 'queue'; // 'menu' | 'queue' | 'preview'
+
+  const poQueueBody = document.getElementById('poQueueBody');
+  const poSearch = document.getElementById('poSearch');
+  const poBanner = document.getElementById('poBanner');
+  const poMenuSection = document.getElementById('poMenuSection');
+  const poQueueSection = document.getElementById('poQueueSection');
+  const poDocumentSection = document.getElementById('poDocumentSection');
+  const poHeaderEyebrow = document.getElementById('poHeaderEyebrow');
+  const poViewTitle = document.getElementById('poViewTitle');
+  const poHeaderSub = document.getElementById('poHeaderSub');
+  const poQueueTitle = document.getElementById('poQueueTitle');
+  const openMenuBtn = document.getElementById('openMenuBtn');
+  const printPoBtn = document.getElementById('printPoBtn');
+  const emailSupplierBtn = document.getElementById('emailSupplierBtn');
+  const closePoPreviewBtn = document.getElementById('closePoPreviewBtn');
+
+  const PO_VIEW_META = {
+    menu: {
+      eyebrow: 'Phase 5 • Procurement Workspace',
+      title: 'Procurement Hub Menu',
+      sub: 'Choose a Purchase Order view below.',
     },
-    {
-        id: 2,
-        reqNo: 'REQ-2026-015',
-        poNo: 'PO-2026-001',
-        supplier: 'Eastern Visayas Office Mart',
-        terms: '7 days delivery • COD / Check',
-        department: 'Finance',
-        purpose: 'Billing office receipt rolls and toner',
-        status: 'PO Issued',
-        items: [
-            { desc: 'Thermal Billing Roll 80mm', unit: 'box', qty: 10, unitPrice: 820 },
-            { desc: 'Laser Toner Cartridge TN-2380', unit: 'pc', qty: 2, unitPrice: 3250 }
-        ]
-    }
-];
+    pending: {
+      eyebrow: 'Phase 5 • Generate Purchase Orders',
+      title: 'For PO Generation',
+      sub: 'Generate official Purchase Orders per winning supplier from finalized AOCs.',
+      queueTitle: 'Finalized AOC Awards Awaiting PO',
+    },
+    generated: {
+      eyebrow: 'Phase 5 • Released Purchase Orders',
+      title: 'Issued Purchase Orders',
+      sub: 'Inspect, print, or email issued Purchase Orders before warehouse delivery.',
+      queueTitle: 'Issued Purchase Orders Directory',
+    },
+    all: {
+      eyebrow: 'Phase 5 • Procurement Registry',
+      title: 'All Finalized AOCs & POs',
+      sub: 'Complete list of supplier awards and issued Purchase Orders.',
+      queueTitle: 'Finalized AOC & Supplier Awards',
+    },
+    preview: {
+      eyebrow: 'Phase 5 • Official Document Preview',
+      title: 'Purchase Order Printable View',
+      sub: 'Inspect and print the official Purchase Order per winning supplier.',
+    },
+  };
 
-let activeFilter = 'all';
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
 
-const themeToggle = document.getElementById('themeToggle');
-const poQueueBody = document.getElementById('poQueueBody');
-const poSearch = document.getElementById('poSearch');
-const poBanner = document.getElementById('poBanner');
-const poDocumentSection = document.getElementById('poDocumentSection');
-const printPoBtn = document.getElementById('printPoBtn');
-const emailSupplierBtn = document.getElementById('emailSupplierBtn');
-const closePoPreviewBtn = document.getElementById('closePoPreviewBtn');
-
-function getSavedTheme() {
-    return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
-}
-
-function applyTheme(theme) {
-    const normalized = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', normalized);
-    document.body.setAttribute('data-theme', normalized);
-    localStorage.setItem('leyeco_theme', normalized);
-    localStorage.setItem('theme', normalized);
-    if (themeToggle) {
-        themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
-    }
-}
-
-applyTheme(getSavedTheme());
-themeToggle?.addEventListener('click', () => {
-    const current = document.body.getAttribute('data-theme') || 'light';
-    applyTheme(current === 'light' ? 'dark' : 'light');
-});
-
-function formatPeso(amount) {
+  function formatPeso(amount) {
     return `₱${Number(amount || 0).toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     })}`;
-}
+  }
 
-function awardTotal(items) {
-    return (items || []).reduce((sum, it) => sum + Number(it.qty) * Number(it.unitPrice), 0);
-}
+  function awardTotal(items) {
+    return (items || []).reduce((sum, it) => sum + Number(it.qty || 0) * Number(it.unitPrice || 0), 0);
+  }
 
-function showBanner(msg) {
+  function showBanner(msg, isError = false) {
+    if (!poBanner) return;
     poBanner.textContent = msg;
-    poBanner.classList.remove('hidden');
-}
+    poBanner.classList.remove('hidden', 'error');
+    if (isError) poBanner.classList.add('error');
+  }
 
-function updateStats() {
-    const ready = poAwards.filter((p) => !p.poNo).length;
-    const issued = poAwards.filter((p) => Boolean(p.poNo)).length;
-    const totalVal = poAwards.reduce((sum, p) => sum + awardTotal(p.items), 0);
+  function updateCounts(pos) {
+    const readyCount = pos.filter((p) => !p.poNo).length;
+    const issuedCount = pos.filter((p) => Boolean(p.poNo)).length;
 
-    document.getElementById('readyPoCount').textContent = poAwards.length;
-    document.getElementById('statReadyPo').textContent = ready;
-    document.getElementById('statIssuedPo').textContent = issued;
-    document.getElementById('statTotalAward').textContent = formatPeso(totalVal);
-}
+    const pendingEl = document.getElementById('menuPendingPoCount');
+    const issuedEl = document.getElementById('menuIssuedPoCount');
+    const allEl = document.getElementById('readyPoCount');
 
-function renderPoTable() {
-    updateStats();
+    if (pendingEl) pendingEl.textContent = String(readyCount);
+    if (issuedEl) issuedEl.textContent = String(issuedCount);
+    if (allEl) allEl.textContent = String(pos.length);
+  }
+
+  function setScreen(screen, filter = activeFilter) {
+    activeScreen = screen;
+    if (screen === 'queue') {
+      activeFilter = filter || 'pending';
+      lastListFilter = activeFilter;
+    }
+
+    const metaKey = screen === 'menu' ? 'menu' : screen === 'preview' ? 'preview' : activeFilter;
+    const meta = PO_VIEW_META[metaKey] || PO_VIEW_META.all;
+
+    if (poHeaderEyebrow) poHeaderEyebrow.textContent = meta.eyebrow;
+    if (poViewTitle) poViewTitle.textContent = meta.title;
+    if (poHeaderSub) poHeaderSub.textContent = meta.sub;
+    if (poQueueTitle && meta.queueTitle) poQueueTitle.textContent = meta.queueTitle;
+
+    const isMenu = screen === 'menu';
+    poMenuSection?.classList.toggle('hidden', !isMenu);
+    poQueueSection?.classList.toggle('hidden', screen !== 'queue');
+    poDocumentSection?.classList.toggle('hidden', screen !== 'preview');
+
+    if (openMenuBtn) {
+      openMenuBtn.classList.remove('hidden');
+      openMenuBtn.classList.toggle('active', isMenu);
+      openMenuBtn.setAttribute('aria-expanded', isMenu ? 'true' : 'false');
+    }
+
+    document.querySelectorAll('.menu-option-card[data-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.filter === (isMenu ? lastListFilter : activeFilter));
+    });
+
+    renderPoTable();
+  }
+
+  function renderPoTable() {
+    const poAwards = Store.getPurchaseOrders();
+    updateCounts(poAwards);
+    if (!poQueueBody) return;
+
     const q = (poSearch?.value || '').trim().toLowerCase();
-
     const filtered = poAwards.filter((p) => {
-        const matchesTab =
-            activeFilter === 'all' ||
-            (activeFilter === 'generated' && Boolean(p.poNo)) ||
-            (activeFilter === 'pending' && !p.poNo);
+      const isIssued = Boolean(p.poNo);
+      const matchesTab =
+        activeFilter === 'all' ||
+        (activeFilter === 'generated' && isIssued) ||
+        (activeFilter === 'pending' && !isIssued);
 
-        const matchesText =
-            !q ||
-            p.reqNo.toLowerCase().includes(q) ||
-            (p.poNo || '').toLowerCase().includes(q) ||
-            p.supplier.toLowerCase().includes(q) ||
-            p.department.toLowerCase().includes(q);
+      const matchesText =
+        !q ||
+        (p.reqNo || '').toLowerCase().includes(q) ||
+        (p.poNo || '').toLowerCase().includes(q) ||
+        (p.supplier || '').toLowerCase().includes(q) ||
+        (p.department || '').toLowerCase().includes(q);
 
-        return matchesTab && matchesText;
+      return matchesTab && matchesText;
     });
 
     if (!filtered.length) {
-        poQueueBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No records match the current filter.</td></tr>`;
-        return;
+      poQueueBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">No Purchase Order records match the current view or filter.</td></tr>`;
+      return;
     }
 
     poQueueBody.innerHTML = filtered
-        .map((p) => {
-            const isIssued = Boolean(p.poNo);
-            return `
-        <tr>
-          <td>
-            <strong>${isIssued ? p.poNo : p.reqNo}</strong>
-            <div style="font-size:0.75rem;color:var(--text-muted);">${isIssued ? `Ref: ${p.reqNo}` : 'AOC Finalized'}</div>
-          </td>
-          <td>
-            <strong>${p.supplier}</strong>
-            <div style="font-size:0.75rem;color:var(--text-muted);">${p.terms}</div>
-          </td>
-          <td>
-            <div>${p.purpose}</div>
-            <small style="color:var(--text-muted);">${p.department}</small>
-          </td>
-          <td><strong>${formatPeso(awardTotal(p.items))}</strong></td>
-          <td>
-            <span class="status-pill ${isIssued ? 'issued' : ''}">${p.status}</span>
-          </td>
-          <td>
-            <div class="decision-actions">
-              ${!isIssued
+      .map((p) => {
+        const isIssued = Boolean(p.poNo);
+        const isCompleted = p.status === 'Completed & Archived';
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(isIssued ? p.poNo : p.reqNo)}</strong>
+              <div style="font-size:0.75rem;color:var(--text-muted);">${
+                isIssued ? `Ref: ${escapeHtml(p.reqNo)}` : 'AOC Finalized'
+              }</div>
+            </td>
+            <td>
+              <strong>${escapeHtml(p.supplier)}</strong>
+              <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(p.terms)}</div>
+            </td>
+            <td>
+              <div>${escapeHtml(p.purpose)}</div>
+              <small style="color:var(--text-muted);">${escapeHtml(p.department)}</small>
+            </td>
+            <td><strong>${formatPeso(awardTotal(p.items))}</strong></td>
+            <td>
+              <span class="status-pill ${isIssued ? 'issued' : ''}">${escapeHtml(p.status)}</span>
+            </td>
+            <td>
+              <div class="decision-actions">
+                ${
+                  !isIssued && !isCompleted
                     ? `<button type="button" class="primary-3d-btn" onclick="generatePo(${p.id})">Generate PO</button>`
                     : `<button type="button" class="ghost-3d-btn" onclick="previewPo(${p.id})">View / Print PO</button>`
                 }
-            </div>
-          </td>
-        </tr>`;
-        })
-        .join('');
-}
+              </div>
+            </td>
+          </tr>`;
+      })
+      .join('');
+  }
 
-window.generatePo = function (id) {
-    const item = poAwards.find((p) => p.id === id);
+  window.generatePo = function (id) {
+    const item = Store.generatePurchaseOrder(id);
     if (!item) return;
+    window.previewPo(id);
+    showBanner(`Generated ${item.poNo} for ${item.supplier} (${item.reqNo}) — forwarded to Warehouse Receiving.`);
+  };
 
-    const nextNum = poAwards.filter((p) => p.poNo).length + 1;
-    item.poNo = `PO-2026-${String(nextNum).padStart(3, '0')}`;
-    item.status = 'PO Issued';
-
-    renderPoTable();
-    previewPo(id);
-    showBanner(`UI Preview: Generated ${item.poNo} for ${item.supplier}.`);
-};
-
-window.previewPo = function (id) {
-    const item = poAwards.find((p) => p.id === id);
+  window.previewPo = function (id) {
+    const poAwards = Store.getPurchaseOrders();
+    const item = poAwards.find((p) => Number(p.id) === Number(id));
     if (!item) return;
 
     document.getElementById('poPreviewHeading').textContent = `${item.poNo || 'Draft PO'} — ${item.supplier}`;
     document.getElementById('docPoNumber').textContent = item.poNo || 'DRAFT-PO';
+    document.getElementById('docPoDate').textContent = `Date: ${item.issuedAt || item.createdAt || Store.formatDateOnly()}`;
     document.getElementById('docSupplierName').textContent = item.supplier;
     document.getElementById('docSupplierTerms').textContent = item.terms;
     document.getElementById('docReqControl').textContent = item.reqNo;
     document.getElementById('docReqDept').textContent = `${item.department} • ${item.purpose}`;
 
-    document.getElementById('docItemsBody').innerHTML = item.items
-        .map((it, idx) => {
-            const sub = Number(it.qty) * Number(it.unitPrice);
-            return `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${it.desc}</td>
-          <td>${it.unit}</td>
-          <td>${it.qty}</td>
-          <td>${formatPeso(it.unitPrice)}</td>
-          <td>${formatPeso(sub)}</td>
-        </tr>`;
-        })
-        .join('');
+    let preparedName = document.body.dataset.userName || 'Lorna Mercado';
+    try {
+      const u = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
+      if (u?.full_name) preparedName = u.full_name;
+    } catch (e) {
+      // ignore
+    }
+    const prepEl = document.getElementById('docPreparedBy');
+    if (prepEl) prepEl.textContent = preparedName;
+
+    document.getElementById('docItemsBody').innerHTML = (item.items || [])
+      .map((it, idx) => {
+        const sub = Number(it.qty) * Number(it.unitPrice);
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(it.desc)}</td>
+            <td>${escapeHtml(it.unit)}</td>
+            <td>${it.qty}</td>
+            <td>${formatPeso(it.unitPrice)}</td>
+            <td>${formatPeso(sub)}</td>
+          </tr>`;
+      })
+      .join('');
 
     document.getElementById('docGrandTotal').textContent = formatPeso(awardTotal(item.items));
-    poDocumentSection.classList.remove('hidden');
-    poDocumentSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-};
+    setScreen('preview');
+  };
 
-printPoBtn?.addEventListener('click', () => {
-    if (window.LeyecoPrintModal) {
-        window.LeyecoPrintModal.openPrintModal('#printablePoPaper');
+  printPoBtn?.addEventListener('click', () => {
+    window.print();
+  });
+
+  emailSupplierBtn?.addEventListener('click', () => {
+    const poNo = document.getElementById('docPoNumber')?.textContent || 'PO';
+    const supplier = document.getElementById('docSupplierName')?.textContent || 'Supplier';
+    showBanner(`Purchase Order ${poNo} queued for email dispatch to ${supplier}.`);
+  });
+
+  closePoPreviewBtn?.addEventListener('click', () => {
+    setScreen('queue', lastListFilter);
+  });
+
+  openMenuBtn?.addEventListener('click', () => {
+    if (activeScreen === 'menu') {
+      setScreen('queue', lastListFilter);
     } else {
-        window.print();
+      setScreen('menu');
     }
-});
+  });
 
-emailSupplierBtn?.addEventListener('click', () => {
-    const poNo = document.getElementById('docPoNumber').textContent;
-    const supplier = document.getElementById('docSupplierName').textContent;
-    showBanner(`UI Preview: Purchase Order ${poNo} queued for email dispatch to ${supplier}.`);
-});
+  document.querySelectorAll('.menu-option-card[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => setScreen('queue', btn.dataset.filter || 'pending'));
+  });
 
-closePoPreviewBtn?.addEventListener('click', () => {
-    poDocumentSection.classList.add('hidden');
-});
+  poSearch?.addEventListener('input', renderPoTable);
 
-const poMenuSection = document.getElementById('poMenuSection');
-const poActiveView = document.getElementById('poActiveView');
-const poViewTitle = document.getElementById('poViewTitle');
-const openMenuBtn = document.getElementById('openMenuBtn');
+  Store.subscribeToStorage(() => {
+    renderPoTable();
+  });
 
-const PO_TITLES = {
-    all: 'Purchase Order (PO) Hub — All Finalized AOCs',
-    generated: 'Issued Purchase Orders',
-    pending: 'Pending For PO Generation'
-};
-
-openMenuBtn?.addEventListener('click', () => {
-    poActiveView?.classList.add('hidden');
-    poMenuSection?.classList.remove('hidden');
-});
-
-document.querySelectorAll('.menu-option-card[data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.filter || 'all';
-        if (poViewTitle) poViewTitle.textContent = PO_TITLES[activeFilter] || PO_TITLES.all;
-        poMenuSection?.classList.add('hidden');
-        poActiveView?.classList.remove('hidden');
-        renderPoTable();
-    });
-});
-
-poSearch?.addEventListener('input', renderPoTable);
-renderPoTable();
+  setScreen('queue', 'pending');
+})();

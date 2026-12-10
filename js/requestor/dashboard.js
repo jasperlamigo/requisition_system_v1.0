@@ -409,11 +409,7 @@
   });
 
   printFmBtn?.addEventListener('click', () => {
-    if (window.LeyecoPrintModal) {
-      window.LeyecoPrintModal.openPrintModal('#fmModalFormContainer .fm-pur-05-sheet');
-    } else {
-      window.print();
-    }
+    window.print();
   });
 
   /* --------------------------------------------------------------------------

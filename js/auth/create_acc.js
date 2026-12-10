@@ -52,22 +52,42 @@ function showMessage(text, isError = false) {
   authMessage.classList.remove("hidden");
 }
 
-function registerLocalAccount({ full_name, department, role, email, password }) {
+function registerLocalAccount({ full_name, department, role = "", email, password }) {
   const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || "[]");
   if (accounts.some((a) => (a.email || "").toLowerCase() === email.toLowerCase())) {
     return { ok: false, error: "An account with this email already exists." };
   }
+  const nowStr = new Date().toISOString().slice(0, 19).replace("T", " ");
   accounts.push({
     id: Date.now(),
     full_name,
     email,
     password,
     department,
-    role,
+    role: role || "",
     status: "pending",
-    created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
+    created_at: nowStr,
   });
   localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+
+  try {
+    const notifKey = "leyeco_notifications_v1";
+    const list = JSON.parse(localStorage.getItem(notifKey) || "[]");
+    list.unshift({
+      id: Date.now() + 1,
+      targetRole: "Admin",
+      title: "New Account Registration",
+      message: `${full_name} (${department}) registered with status Pending Admin Approval / Deactivated. Assign role to activate.`,
+      type: "info",
+      ref: email,
+      timestamp: nowStr,
+      read: false,
+    });
+    localStorage.setItem(notifKey, JSON.stringify(list.slice(0, 50)));
+  } catch (e) {
+    // ignore storage errors
+  }
+
   return { ok: true };
 }
 
@@ -77,10 +97,16 @@ if (createAccForm) {
 
     const name = document.getElementById("regName").value.trim();
     const department = document.getElementById("regDepartment").value;
-    const role = document.getElementById("regRole").value;
+    const roleEl = document.getElementById("regRole");
+    const role = roleEl ? roleEl.value : "";
     const email = document.getElementById("regEmail").value.trim();
     const password = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("regConfirmPassword").value;
+
+    if (!department) {
+      showMessage("Please select your department.", true);
+      return;
+    }
 
     if (password.length < 6) {
       showMessage("Password must be at least 6 characters.", true);
@@ -88,15 +114,17 @@ if (createAccForm) {
     }
 
     if (password !== confirmPassword) {
-      showMessage("Hindi magkapareho ang Password at Confirm Password.", true);
+      showMessage("Password and Confirm Password do not match.", true);
       return;
     }
 
     const submitBtn = createAccForm.querySelector('button[type="submit"]');
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "Creating Account...";
+      submitBtn.textContent = "Submitting Registration...";
     }
+
+    const pendingMsg = `Registration submitted for ${name} (${department}). Status: Pending Admin Approval / Deactivated until an Administrator activates your account and assigns your role.`;
 
     try {
       const res = await fetch("../../php/auth/register.php", {
@@ -119,11 +147,8 @@ if (createAccForm) {
           return;
         }
         registerLocalAccount({ full_name: name, department, role, email, password });
-        showMessage(data.message || "Account created! Redirecting to Sign In...");
+        showMessage(data.message || pendingMsg);
         createAccForm.reset();
-        setTimeout(() => {
-          window.location.href = "index.html";
-        }, 1500);
         return;
       }
 
@@ -132,26 +157,20 @@ if (createAccForm) {
         showMessage(localResult.error, true);
         return;
       }
-      showMessage("Account registered locally! Pending Admin approval in Admin Dashboard.");
+      showMessage(pendingMsg);
       createAccForm.reset();
-      setTimeout(() => {
-        window.location.href = "index.html";
-      }, 1500);
     } catch (err) {
       const localResult = registerLocalAccount({ full_name: name, department, role, email, password });
       if (!localResult.ok) {
         showMessage(localResult.error, true);
         return;
       }
-      showMessage("Account registered locally! Pending Admin approval in Admin Dashboard.");
+      showMessage(pendingMsg);
       createAccForm.reset();
-      setTimeout(() => {
-        window.location.href = "index.html";
-      }, 1500);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Create Account & Enter →";
+        submitBtn.textContent = "Register Account";
       }
     }
   });

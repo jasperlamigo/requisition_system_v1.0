@@ -28,7 +28,7 @@ const DEFAULT_LOCAL_ACCOUNTS = [
   { id: 10, full_name: 'Engr. Dennis Ramos', email: 'bacmember@leyeco.com', password: 'password', department: 'BAC', role: 'BAC Member', status: 'active', created_at: '2026-12-01 08:45:00' },
   { id: 11, full_name: 'Lorna Mercado', email: 'purchaser@leyeco.com', password: 'password', department: 'Procurement', role: 'Purchaser', status: 'active', created_at: '2026-12-01 08:50:00' },
   { id: 12, full_name: 'Ramonito Villanueva', email: 'warehouse@leyeco.com', password: 'password', department: 'Warehouse', role: 'Warehouse Head', status: 'active', created_at: '2026-12-01 08:55:00' },
-  { id: 13, full_name: 'Maria Santos', email: 'maria@leyeco.com', password: 'password', department: 'Finance', role: 'Budget Officer', status: 'pending', created_at: '2026-12-07 09:00:00' }
+  { id: 13, full_name: 'Maria Santos', email: 'maria@leyeco.com', password: 'password', department: 'Finance', role: '', status: 'pending', created_at: '2026-12-07 09:00:00' }
 ];
 
 function getLocalAccountDirectory() {
@@ -65,11 +65,18 @@ function updateLocalAccount(userId, patch) {
   return true;
 }
 
+const adminBurgerBtn = document.getElementById('adminBurgerBtn');
+const refreshAdminViewBtn = document.getElementById('refreshAdminViewBtn');
+const adminHeaderEyebrow = document.getElementById('adminHeaderEyebrow');
+const adminHeaderTitle = document.getElementById('adminHeaderTitle');
+const adminHeaderSub = document.getElementById('adminHeaderSub');
+
 const pendingUsersBody = document.getElementById('pendingUsersBody');
 const managedUsersBody = document.getElementById('managedUsersBody');
-const userSearch = document.getElementById('userSearch');
-const deptFilter = document.getElementById('deptFilter');
-const refreshUsersBtn = document.getElementById('refreshUsersBtn');
+const pendingUserSearch = document.getElementById('pendingUserSearch');
+const pendingDeptFilter = document.getElementById('pendingDeptFilter');
+const managedUserSearch = document.getElementById('managedUserSearch');
+const managedDeptFilter = document.getElementById('managedDeptFilter');
 const adminMessage = document.getElementById('adminMessage');
 const themeToggle = document.getElementById('themeToggle');
 
@@ -117,17 +124,16 @@ function roleOptionsHtml(selectedRole = '') {
 function renderStats(users) {
   const pendingCount = users.filter((u) => u.status === 'pending' || u.status === 'deactivated').length;
   const activeCount = users.filter((u) => u.status === 'active').length;
-  const inactiveCount = users.filter((u) => u.status === 'rejected' || u.status === 'inactive').length;
 
-  document.getElementById('statPending').textContent = pendingCount;
-  document.getElementById('statActive').textContent = activeCount;
-  document.getElementById('statInactive').textContent = inactiveCount;
-  document.getElementById('sidebarPendingCount').textContent = pendingCount;
+  const menuPendingEl = document.getElementById('menuPendingUsersCount');
+  const menuActiveEl = document.getElementById('menuActiveUsersCount');
+  if (menuPendingEl) menuPendingEl.textContent = pendingCount;
+  if (menuActiveEl) menuActiveEl.textContent = activeCount;
 }
 
-function filterUsers(users) {
-  const q = (userSearch?.value || '').trim().toLowerCase();
-  const dept = deptFilter?.value || '';
+function filterUsers(users, queryText, deptValue) {
+  const q = (queryText || '').trim().toLowerCase();
+  const dept = deptValue || '';
 
   return users.filter((u) => {
     const matchesDept = !dept || (u.department || '').toLowerCase() === dept.toLowerCase();
@@ -135,6 +141,7 @@ function filterUsers(users) {
       !q ||
       (u.full_name || '').toLowerCase().includes(q) ||
       (u.email || '').toLowerCase().includes(q) ||
+      (u.role || '').toLowerCase().includes(q) ||
       (u.department || '').toLowerCase().includes(q);
     return matchesDept && matchesText;
   });
@@ -142,13 +149,20 @@ function filterUsers(users) {
 
 function renderTables() {
   renderStats(allUsers);
-  const filtered = filterUsers(allUsers);
 
-  const pending = filtered.filter((u) => u.status === 'pending' || u.status === 'deactivated');
-  const managed = filtered.filter((u) => u.status !== 'pending' && u.status !== 'deactivated');
+  const pending = filterUsers(
+    allUsers.filter((u) => u.status === 'pending' || u.status === 'deactivated'),
+    pendingUserSearch?.value,
+    pendingDeptFilter?.value
+  );
+  const managed = filterUsers(
+    allUsers.filter((u) => u.status !== 'pending' && u.status !== 'deactivated'),
+    managedUserSearch?.value,
+    managedDeptFilter?.value
+  );
 
   if (!pending.length) {
-    pendingUsersBody.innerHTML = `<tr><td colspan="5" class="empty-cell">No pending accounts to approve.</td></tr>`;
+    pendingUsersBody.innerHTML = `<tr><td colspan="6" class="empty-cell">No pending accounts awaiting approval.</td></tr>`;
   } else {
     pendingUsersBody.innerHTML = pending
       .map(
@@ -160,6 +174,9 @@ function renderTables() {
           </td>
           <td>${escapeHtml(u.department || 'N/A')}</td>
           <td>${escapeHtml(u.created_at || '-')}</td>
+          <td>
+            <span class="status-badge status-deactivated">Pending Admin Approval / Deactivated</span>
+          </td>
           <td>
             <select class="role-select" data-role-select="${u.id}">
               ${roleOptionsHtml(u.role)}
@@ -279,16 +296,22 @@ async function approveUser(userId) {
   const select = document.querySelector(`[data-role-select="${userId}"]`);
   const role = select ? select.value : '';
   if (!role) {
-    showBanner('Pumili muna ng role bago i-approve ang account.', true);
+    showBanner('Please select a system role before approving and activating this account.', true);
     return;
   }
   await postAccountAction(
     '../../php/admin/approve_user.php',
     { user_id: userId, role, status: 'active' },
     { role, status: 'active' },
-    'Na-approve at na-assign na ang role ng user.',
-    'Hindi na-approve ang account.'
+    `Account activated and assigned role: ${role}.`,
+    'Unable to approve account.'
   );
+  window.LeyecoRequisitionStore?.addNotification?.({
+    targetRole: role,
+    title: 'Account Activated',
+    message: `Administrator activated account and assigned role ${role}.`,
+    type: 'info',
+  });
 }
 
 async function rejectUser(userId) {
@@ -296,8 +319,8 @@ async function rejectUser(userId) {
     '../../php/admin/approve_user.php',
     { user_id: userId, status: 'rejected' },
     { status: 'rejected' },
-    'Na-update ang status ng account.',
-    'Hindi na-reject ang account.'
+    'Account status updated to rejected.',
+    'Unable to reject account.'
   );
 }
 
@@ -305,15 +328,15 @@ async function updateUserRole(userId) {
   const select = document.querySelector(`[data-role-select="${userId}"]`);
   const role = select ? select.value : '';
   if (!role) {
-    showBanner('Pumili ng role bago mag-save.', true);
+    showBanner('Please select a role before saving.', true);
     return;
   }
   await postAccountAction(
     '../../php/admin/update_role.php',
     { user_id: userId, role },
     { role },
-    'Na-update na ang role ng user.',
-    'Hindi na-save ang bagong role.'
+    `Updated assigned role to ${role}.`,
+    'Unable to save role update.'
   );
 }
 
@@ -322,38 +345,46 @@ async function toggleUserStatus(userId, nextStatus) {
     '../../php/admin/approve_user.php',
     { user_id: userId, status: nextStatus },
     { status: nextStatus },
-    `Na-set na sa ${nextStatus} ang account.`,
-    'Hindi nabago ang status ng account.'
+    `Account status set to ${nextStatus}.`,
+    'Unable to change account status.'
   );
 }
 
-userSearch?.addEventListener('input', renderTables);
-deptFilter?.addEventListener('change', renderTables);
-refreshUsersBtn?.addEventListener('click', loadUsers);
+pendingUserSearch?.addEventListener('input', renderTables);
+pendingDeptFilter?.addEventListener('change', renderTables);
+managedUserSearch?.addEventListener('input', renderTables);
+managedDeptFilter?.addEventListener('change', renderTables);
 
 /* --------------------------------------------------------------------------
- * Signature Registry & History (Admin Governance)
+ * Signature Registry & Audit History + Single-View Navigation
  * ----------------------------------------------------------------------- */
-const usersTabSection = document.getElementById('usersTabSection');
-const signatureRegistrySection = document.getElementById('signatureRegistrySection');
-const sidebarSigRequestCount = document.getElementById('sidebarSigRequestCount');
-const sigRegistryBanner = document.getElementById('sigRegistryBanner');
+const adminMenuSection = document.getElementById('adminMenuSection');
+const pendingUsersView = document.getElementById('pendingUsersView');
+const activeUsersView = document.getElementById('activeUsersView');
+const requisitionPipelineSection = document.getElementById('requisitionPipelineSection');
+const sigRequestsView = document.getElementById('sigRequestsView');
+const sigSpecimensView = document.getElementById('sigSpecimensView');
+const sigHistoryView = document.getElementById('sigHistoryView');
+
 const pendingSigRequestsContainer = document.getElementById('pendingSigRequestsContainer');
 const activeRegistryBody = document.getElementById('activeRegistryBody');
 const sigHistoryBody = document.getElementById('sigHistoryBody');
 const sigHistorySearch = document.getElementById('sigHistorySearch');
-const refreshRegistryBtn = document.getElementById('refreshRegistryBtn');
+const pipelineSearch = document.getElementById('pipelineSearch');
+const adminPipelineBody = document.getElementById('adminPipelineBody');
+
+const menuPipelineCount = document.getElementById('menuPipelineCount');
+const menuSigPendingCount = document.getElementById('menuSigPendingCount');
+const menuSigActiveCount = document.getElementById('menuSigActiveCount');
+const menuSigHistoryCount = document.getElementById('menuSigHistoryCount');
 
 function showRegistryBanner(msg, isError = false) {
-  if (!sigRegistryBanner) return;
-  sigRegistryBanner.textContent = msg;
-  sigRegistryBanner.classList.remove('hidden', 'error');
-  if (isError) sigRegistryBanner.classList.add('error');
+  showBanner(msg, isError);
 }
 
 function updateSignatureRegistryStats() {
   const Store = window.LeyecoSignatureStore;
-  if (!Store) return [];
+  if (!Store) return { pendingReqs: [], profiles: [], history: [] };
 
   const requests = Store.getChangeRequests();
   const pendingReqs = requests.filter((r) => r.status === 'pending');
@@ -361,13 +392,9 @@ function updateSignatureRegistryStats() {
   const activeSpecimens = profiles.filter((p) => Boolean(p.specimenSignature) && !p.simulateFirstLogin);
   const history = Store.getSigHistory();
 
-  if (sidebarSigRequestCount) sidebarSigRequestCount.textContent = pendingReqs.length;
-  const statSigPending = document.getElementById('statSigPending');
-  const statSigActive = document.getElementById('statSigActive');
-  const statSigHistory = document.getElementById('statSigHistory');
-  if (statSigPending) statSigPending.textContent = pendingReqs.length;
-  if (statSigActive) statSigActive.textContent = activeSpecimens.length;
-  if (statSigHistory) statSigHistory.textContent = history.length;
+  if (menuSigPendingCount) menuSigPendingCount.textContent = pendingReqs.length;
+  if (menuSigActiveCount) menuSigActiveCount.textContent = activeSpecimens.length;
+  if (menuSigHistoryCount) menuSigHistoryCount.textContent = history.length;
 
   return { pendingReqs, profiles, history };
 }
@@ -522,19 +549,58 @@ pendingSigRequestsContainer?.addEventListener('click', (e) => {
 });
 
 sigHistorySearch?.addEventListener('input', renderSignatureRegistry);
-refreshRegistryBtn?.addEventListener('click', () => {
-  renderSignatureRegistry();
-  showRegistryBanner('Signature Registry refreshed.');
-});
+pipelineSearch?.addEventListener('input', renderAdminPipeline);
 
-const adminMenuSection = document.getElementById('adminMenuSection');
-const requisitionPipelineSection = document.getElementById('requisitionPipelineSection');
-const pendingUsersPanel = document.getElementById('pendingUsersPanel');
-const managedUsersPanel = document.getElementById('managedUsersPanel');
-const usersSectionTitle = document.getElementById('usersSectionTitle');
-const usersSectionSub = document.getElementById('usersSectionSub');
-const adminPipelineBody = document.getElementById('adminPipelineBody');
-const menuPipelineCount = document.getElementById('menuPipelineCount');
+const ADMIN_VIEW_META = {
+  menu: {
+    eyebrow: 'Administration • Control Menu',
+    title: 'Admin Control Menu',
+    sub: 'Select any workspace view below. Only one panel displays at a time.',
+  },
+  approvals: {
+    eyebrow: 'Administrator Access • Registrations',
+    title: 'Account Approvals',
+    sub: 'Review newly registered staff accounts and assign initial system roles.',
+  },
+  'active-users': {
+    eyebrow: 'Administrator Access • Directory',
+    title: 'Active Users & Roles',
+    sub: 'Update staff role assignments and activate or deactivate portal accounts.',
+  },
+  requisitions: {
+    eyebrow: 'Administrator Access • Live Pipeline',
+    title: 'Requisition Pipeline',
+    sub: 'Monitor live FM-PUR-05 requisitions across every internal stage.',
+  },
+  'sig-requests': {
+    eyebrow: 'Administrator Access • E-Signature Governance',
+    title: 'Pending Change Requests',
+    sub: 'Review pending signature or legal name change requests side-by-side.',
+  },
+  'sig-specimens': {
+    eyebrow: 'Administrator Access • E-Signature Governance',
+    title: 'Active Approver Specimen Signatures',
+    sub: 'Inspect official specimen signatures currently authorized for approvals.',
+  },
+  'sig-history': {
+    eyebrow: 'Administrator Access • Audit Trail',
+    title: 'Audit History',
+    sub: 'Inspect immutable approver signature history and audit records.',
+  },
+};
+
+const ADMIN_VIEWS = {
+  menu: adminMenuSection,
+  approvals: pendingUsersView,
+  'active-users': activeUsersView,
+  requisitions: requisitionPipelineSection,
+  'sig-requests': sigRequestsView,
+  'sig-specimens': sigSpecimensView,
+  'sig-history': sigHistoryView,
+};
+
+let currentAdminView = 'approvals';
+let lastAdminWorkspaceView = 'approvals';
 
 function renderAdminPipeline() {
   const Store = window.LeyecoRequisitionStore;
@@ -543,12 +609,24 @@ function renderAdminPipeline() {
   if (menuPipelineCount) menuPipelineCount.textContent = reqs.length;
 
   if (!adminPipelineBody) return;
-  if (!reqs.length) {
-    adminPipelineBody.innerHTML = `<tr><td colspan="5" class="empty-cell">No requisitions in the pipeline yet.</td></tr>`;
+  const q = (pipelineSearch?.value || '').trim().toLowerCase();
+  const filteredReqs = reqs.filter(
+    (r) =>
+      !q ||
+      (r.rf_control_no || '').toLowerCase().includes(q) ||
+      (r.requestor || '').toLowerCase().includes(q) ||
+      (r.department || '').toLowerCase().includes(q) ||
+      (r.purpose || '').toLowerCase().includes(q) ||
+      (r.current_stage || '').toLowerCase().includes(q) ||
+      (r.status || '').toLowerCase().includes(q)
+  );
+
+  if (!filteredReqs.length) {
+    adminPipelineBody.innerHTML = `<tr><td colspan="5" class="empty-cell">No requisitions in the pipeline match your filter.</td></tr>`;
     return;
   }
 
-  adminPipelineBody.innerHTML = reqs
+  adminPipelineBody.innerHTML = filteredReqs
     .map((r) => {
       const badgeClass =
         r.status === 'Approved' || r.status === 'Completed'
@@ -568,62 +646,78 @@ function renderAdminPipeline() {
     .join('');
 }
 
-function openAdminMenu() {
-  adminMenuSection?.classList.remove('hidden');
-  usersTabSection?.classList.add('hidden');
-  requisitionPipelineSection?.classList.add('hidden');
-  signatureRegistrySection?.classList.add('hidden');
-  renderAdminPipeline();
-  updateSignatureRegistryStats();
-}
+function switchAdminView(viewKey) {
+  if (!ADMIN_VIEWS[viewKey]) return;
+  if (viewKey !== 'menu') {
+    lastAdminWorkspaceView = viewKey;
+  }
+  currentAdminView = viewKey;
 
-function switchAdminTab(tabKey) {
-  adminMenuSection?.classList.add('hidden');
-  usersTabSection?.classList.add('hidden');
-  requisitionPipelineSection?.classList.add('hidden');
-  signatureRegistrySection?.classList.add('hidden');
+  const meta = ADMIN_VIEW_META[viewKey] || ADMIN_VIEW_META.approvals;
+  if (adminHeaderEyebrow) adminHeaderEyebrow.textContent = meta.eyebrow;
+  if (adminHeaderTitle) adminHeaderTitle.textContent = meta.title;
+  if (adminHeaderSub) adminHeaderSub.textContent = meta.sub;
 
-  if (tabKey === 'signature-registry') {
-    signatureRegistrySection?.classList.remove('hidden');
-    renderSignatureRegistry();
-  } else if (tabKey === 'requisitions') {
-    requisitionPipelineSection?.classList.remove('hidden');
+  if (adminBurgerBtn) {
+    const isMenuOpen = viewKey === 'menu';
+    adminBurgerBtn.classList.toggle('active', isMenuOpen);
+    adminBurgerBtn.setAttribute('aria-expanded', isMenuOpen ? 'true' : 'false');
+  }
+
+  const highlightedView = viewKey === 'menu' ? lastAdminWorkspaceView : viewKey;
+  document.querySelectorAll('.menu-option-card[data-view]').forEach((card) => {
+    card.classList.toggle('active', card.dataset.view === highlightedView);
+  });
+
+  Object.entries(ADMIN_VIEWS).forEach(([key, section]) => {
+    section?.classList.toggle('hidden', key !== viewKey);
+  });
+
+  if (viewKey === 'requisitions') {
     renderAdminPipeline();
-  } else if (tabKey === 'active-users') {
-    usersTabSection?.classList.remove('hidden');
-    pendingUsersPanel?.classList.add('hidden');
-    managedUsersPanel?.classList.remove('hidden');
-    if (usersSectionTitle) usersSectionTitle.textContent = 'Active Users & Roles';
-    if (usersSectionSub) usersSectionSub.textContent = 'Update role assignments or activate/deactivate staff portal access.';
+  } else if (viewKey === 'sig-requests' || viewKey === 'sig-specimens' || viewKey === 'sig-history') {
+    renderSignatureRegistry();
+  } else if (viewKey === 'menu') {
+    renderStats(allUsers);
+    renderAdminPipeline();
+    updateSignatureRegistryStats();
   } else {
-    usersTabSection?.classList.remove('hidden');
-    pendingUsersPanel?.classList.remove('hidden');
-    managedUsersPanel?.classList.add('hidden');
-    if (usersSectionTitle) usersSectionTitle.textContent = 'Account Approval & Role Assignment';
-    if (usersSectionSub) usersSectionSub.textContent = 'Review newly registered staff accounts, assign system roles, and manage active access.';
+    renderTables();
   }
 }
+
+adminBurgerBtn?.addEventListener('click', () => {
+  if (currentAdminView === 'menu') {
+    switchAdminView(lastAdminWorkspaceView || 'approvals');
+  } else {
+    switchAdminView('menu');
+  }
+});
+
+refreshAdminViewBtn?.addEventListener('click', async () => {
+  await loadUsers();
+  renderSignatureRegistry();
+  renderAdminPipeline();
+  showBanner('Admin workspace data refreshed.');
+});
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-open-admin-menu]')) {
-    openAdminMenu();
-    return;
-  }
-  const tabCard = e.target.closest('.menu-option-card[data-tab]');
-  if (tabCard) {
-    switchAdminTab(tabCard.dataset.tab);
+  const viewCard = e.target.closest('.menu-option-card[data-view]');
+  if (viewCard) {
+    switchAdminView(viewCard.dataset.view);
   }
 });
 
 loadUsers();
 updateSignatureRegistryStats();
 renderAdminPipeline();
+switchAdminView('approvals');
 
 if (window.LeyecoRequisitionStore?.subscribeToStorage) {
   window.LeyecoRequisitionStore.subscribeToStorage(() => {
     updateSignatureRegistryStats();
     renderAdminPipeline();
-    if (signatureRegistrySection && !signatureRegistrySection.classList.contains('hidden')) {
+    if (currentAdminView === 'sig-requests' || currentAdminView === 'sig-specimens' || currentAdminView === 'sig-history') {
       renderSignatureRegistry();
     }
   });

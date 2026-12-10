@@ -419,36 +419,122 @@
   flex-wrap: wrap;
 }
 
+@page {
+  size: auto;
+  margin: 0.4in;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
-  .fm-pur-05-sheet,
-  .fm-pur-05-sheet *,
-  .fm-pur-sheet,
-  .fm-pur-sheet * {
-    visibility: visible;
+  body::before,
+  body::after,
+  .bg-orb,
+  .topbar,
+  .page-header,
+  .alert-banner,
+  .fm-modal-toolbar,
+  .fm-remarks-summary,
+  .sig-modal-head,
+  .sig-modal-footer,
+  .approval-history-box,
+  .wh-inventory-box,
+  #decisionControls,
+  #reviewCard > .panel-head,
+  .fm-sig-state,
+  .fm-status-chip,
+  #globalSettingsRoot {
+    display: none !important;
+  }
+
+  body:has(.fm-modal-backdrop:not(.hidden) .fm-pur-05-sheet) > .req-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) .fm-pur-05-sheet) > .app-layout,
+  .req-layout:not(:has(.fm-pur-05-sheet)),
+  .app-layout:not(:has(.fm-pur-05-sheet)),
+  .view-section:not(:has(.fm-pur-05-sheet)),
+  .panel-card:not(:has(.fm-pur-05-sheet)) {
+    display: none !important;
+  }
+
+  .app-layout,
+  .req-layout,
+  .main-content,
+  .view-section:not(.hidden),
+  .panel-card:not(.hidden),
+  .fm-modal-backdrop:not(.hidden),
+  .fm-modal-dialog,
+  .sig-modal-backdrop:not(.hidden),
+  .sig-modal-card,
+  .fm-review-wrapper,
+  #fmModalFormContainer,
+  #fmPreviewContainer,
+  #fmReviewContainer,
+  .fm-pur-05-scroll {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+  }
+
+  .hidden,
+  .view-section.hidden,
+  .panel-card.hidden,
+  .fm-modal-backdrop.hidden,
+  .sig-modal-backdrop.hidden,
+  #firstLoginModal,
+  #liveSignModal,
+  #deleteAccountModal {
+    display: none !important;
   }
 
   .fm-pur-05-sheet,
   .fm-pur-sheet {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    width: 100%;
-    min-width: 0;
-    max-width: var(--print-sheet-max-width, 7.65in);
-    margin-left: auto;
-    margin-right: auto;
-    box-sizing: border-box;
-    box-shadow: none;
-    border-radius: 0;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 7.7in !important;
+    height: auto !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 0.18in 0.22in !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
-  .fm-sig-state,
-  .fm-status-chip {
-    display: none !important;
+  .fm-sig-cell {
+    min-height: 112px !important;
   }
 }

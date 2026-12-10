@@ -81,40 +81,28 @@
             <input type="text" id="regName" placeholder="Juan Dela Cruz" required />
           </div>
 
-          <div class="input-row">
-            <div class="input-group">
-              <label for="regDepartment">Department</label>
-              <select id="regDepartment" required>
-                <option value="Technical / Engineering">Technical / Engineering</option>
-                <option value="IT">IT Department</option>
-                <option value="Finance">Finance</option>
-                <option value="Admin">Admin</option>
-                <option value="Operations">Operations</option>
-              </select>
-            </div>
-
-            <div class="input-group">
-              <label for="regRole">Role</label>
-              <select id="regRole" required>
-                <option value="Requestor" selected>Requestor</option>
-                <option value="Department Head">Department Head</option>
-                <option value="Warehouse Section Head">Warehouse Section Head (Inventory Check)</option>
-                <option value="Budget Officer">Budget Officer</option>
-                <option value="Auditor">Auditor</option>
-                <option value="General Manager">General Manager</option>
-                <option value="Approvals Queue">Approvals Queue (All Stages)</option>
-                <option value="BAC Secretary">BAC Secretary</option>
-                <option value="BAC Member">BAC Member</option>
-                <option value="Purchaser">Purchaser</option>
-                <option value="Warehouse Head">Warehouse Head (Receiving)</option>
-                <option value="Admin">Admin</option>
-              </select>
-            </div>
+          <div class="input-group">
+            <label for="regDepartment">Department</label>
+            <select id="regDepartment" required>
+              <option value="">-- Select Department --</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Finance">Finance</option>
+              <option value="IT">IT</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="BAC">BAC</option>
+              <option value="Administration">Administration</option>
+            </select>
           </div>
 
           <div class="input-group">
-            <label for="regEmail">Work Email</label>
+            <label for="regEmail">Email</label>
             <input type="email" id="regEmail" placeholder="juan@leyeco.com" required />
+          </div>
+
+          <div class="pending-status-notice" id="pendingStatusNotice" style="padding: 0.72rem 0.9rem; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); font-size: 0.8rem; line-height: 1.4; margin-bottom: 0.9rem;">
+            <strong>Initial Account Status: Pending Admin Approval / Deactivated</strong><br />
+            <span>Your account remains deactivated until an Administrator reviews, activates, and assigns your system role.</span>
           </div>
 
           <div class="input-row">
@@ -145,10 +133,10 @@
             </div>
           </div>
 
-          <button type="submit" class="primary-btn">Create Account & Enter →</button>
+          <button type="submit" class="primary-btn">Register Account</button>
 
           <p class="switch-hint">
-            May account na? <a href="index.html">Back to Sign In</a>
+            Already have an activated account? <a href="index.html">Back to Sign In</a>
           </p>
         </form>
       </div>
