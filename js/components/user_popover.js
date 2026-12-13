@@ -6,9 +6,26 @@
   const ACCOUNTS_STORAGE_KEY = 'leyeco_accounts_v1';
   const CHANGE_REQUESTS_KEY = 'leyeco_sig_change_requests_v1';
   const USERS_SIG_KEY = 'leyeco_users_signatures';
+  const AVATARS_STORAGE_KEY = 'leyeco_avatars_v1';
 
   function getSavedTheme() {
     return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
+  }
+
+  function getThemeIconSvg(theme) {
+    if (theme === 'dark') {
+      // Sun icon for switching to Light Mode
+      return `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>`;
+    }
+    // Moon icon for switching to Dark Mode
+    return `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>`;
   }
 
   function applyTheme(theme) {
@@ -19,10 +36,10 @@
 
     const pillBtn = document.getElementById('popoverThemeToggle');
     if (pillBtn) {
-      pillBtn.innerHTML =
-        normalized === 'dark'
-          ? '<span>☀️ Light Mode</span><span>Theme</span>'
-          : '<span>🌙 Dark Mode</span><span>Theme</span>';
+      const targetLabel = normalized === 'dark' ? 'Light Mode' : 'Dark Mode';
+      pillBtn.innerHTML = getThemeIconSvg(normalized);
+      pillBtn.setAttribute('data-label', targetLabel);
+      pillBtn.setAttribute('aria-label', targetLabel);
     }
   }
 
@@ -42,6 +59,23 @@
       .replaceAll('"', '&quot;');
   }
 
+  function inferGenderFromIdentity(name, role, email) {
+    const lowName = String(name || '').toLowerCase();
+    const lowRole = String(role || '').toLowerCase();
+    const femaleHints = ['elena', 'clarissa', 'lorna', 'sofia', 'maria', 'ana ', 'kristine'];
+    if (
+      femaleHints.some((h) => lowName.includes(h)) ||
+      lowRole === 'budget officer' ||
+      lowRole === 'bac secretary' ||
+      lowRole === 'purchaser' ||
+      lowRole === 'bac chairperson' ||
+      lowRole === 'approvals queue'
+    ) {
+      return 'female';
+    }
+    return 'male';
+  }
+
   function resolveUserIdentity() {
     const body = document.body;
     const approverRole = body.dataset.approverRole || '';
@@ -52,6 +86,8 @@
     let name = defaultName;
     let role = defaultRole;
     let department = defaultDept;
+    let email = '';
+    let gender = body.dataset.userGender || '';
     let specimenSignature = null;
 
     if (approverRole && global.LeyecoRequisitionStore?.getProfile) {
@@ -60,6 +96,8 @@
         name = profile.fullName || name;
         role = profile.role || role;
         department = profile.department || department;
+        email = profile.email || email;
+        gender = profile.gender || gender;
         specimenSignature = !profile.simulateFirstLogin ? profile.specimenSignature : null;
       }
     } else {
@@ -71,6 +109,8 @@
           if (!defaultRole || currentRole === expectedRole || currentRole === 'requester') {
             name = current.full_name || current.name || name;
             department = current.department || department;
+            email = current.email || email;
+            gender = current.gender || gender;
             if (current.role && currentRole === expectedRole) {
               role = current.role;
             }
@@ -81,14 +121,139 @@
       }
     }
 
+    if (!gender) {
+      try {
+        const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || '[]');
+        const hit = accounts.find(
+          (a) =>
+            (email && (a.email || '').toLowerCase() === email.toLowerCase()) ||
+            ((a.role || '').toLowerCase() === String(role).toLowerCase() &&
+              (a.full_name || '').toLowerCase() === String(name).toLowerCase())
+        );
+        if (hit?.gender) gender = hit.gender;
+        if (!email && hit?.email) email = hit.email;
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    if (gender !== 'female' && gender !== 'male') {
+      gender = inferGenderFromIdentity(name, role, email);
+    }
+
     return {
       name,
       role,
       department,
+      email,
+      gender,
       specimenSignature,
       isApprover: Boolean(approverRole),
       roleKey: approverRole || role,
     };
+  }
+
+  function getSavedAvatarMap() {
+    try {
+      return JSON.parse(localStorage.getItem(AVATARS_STORAGE_KEY) || '{}') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getUserAvatarKeys(identity) {
+    const keys = [];
+    if (identity.email) keys.push(`email:${identity.email.toLowerCase()}`);
+    if (identity.roleKey) keys.push(`role:${identity.roleKey.toLowerCase()}::${String(identity.name || '').toLowerCase()}`);
+    if (identity.roleKey) keys.push(`role:${identity.roleKey.toLowerCase()}`);
+    return keys;
+  }
+
+  function getSavedAvatarForIdentity(identity) {
+    const map = getSavedAvatarMap();
+    const keys = getUserAvatarKeys(identity);
+    for (let i = 0; i < keys.length; i++) {
+      if (map[keys[i]]) return map[keys[i]];
+    }
+    try {
+      const current = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+      if (current?.avatarDataUrl && (!identity.email || current.email === identity.email)) {
+        return current.avatarDataUrl;
+      }
+    } catch (e) {
+      // ignore
+    }
+    return null;
+  }
+
+  function saveUserAvatar(identity, dataUrl) {
+    const map = getSavedAvatarMap();
+    getUserAvatarKeys(identity).forEach((k) => {
+      map[k] = dataUrl;
+    });
+    localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(map));
+
+    try {
+      const current = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+      if (current) {
+        current.avatarDataUrl = dataUrl;
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(current));
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function renderGenderPersonSvg(gender, size) {
+    if (gender === 'female') {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 11.5C6.5 7 8.8 4 12 4s5.5 3 5.5 7.5c0 1.4.4 2.6.9 3.5h-2.1M6.5 11.5c0 1.4-.4 2.6-.9 3.5h2.1" />
+          <circle cx="12" cy="9.2" r="3.4" />
+          <path d="M6 20.5c0-3.1 2.7-5 6-5s6 1.9 6 5" />
+        </svg>`;
+    }
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8.5 7.5C9.2 5.2 10.6 4.2 12.2 4.2c2.1 0 3.5 1.3 3.7 3.5" />
+        <circle cx="12" cy="9.2" r="3.6" />
+        <path d="M5 20.5c0-3.4 3.1-5.4 7-5.4s7 2 7 5.4" />
+      </svg>`;
+  }
+
+  function renderAvatarInner(identity, iconSize) {
+    const uploadedUrl = getSavedAvatarForIdentity(identity);
+    if (uploadedUrl) {
+      return `<img src="${uploadedUrl}" alt="${escapeHtml(identity.name)} profile photo" />`;
+    }
+    return renderGenderPersonSvg(identity.gender, iconSize);
+  }
+
+  function resizeAvatarFile(file, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = reader.result;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const targetSize = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = targetSize;
+          canvas.height = targetSize;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+          callback(canvas.toDataURL('image/png'));
+        } catch (err) {
+          callback(rawDataUrl);
+        }
+      };
+      img.onerror = () => callback(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
   }
 
   function logoutUser() {
@@ -230,39 +395,41 @@
       <div id="globalSettingsModal" class="global-settings-backdrop hidden">
         <div class="global-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle">
           <div class="global-settings-head">
-            <div>
-              <span class="eyebrow">Account Settings</span>
-              <h3 id="globalSettingsTitle">Settings</h3>
-              <p>Manage signature registration requests or account removal.</p>
-            </div>
+            <h3 id="globalSettingsTitle">Settings</h3>
             <button type="button" id="closeGlobalSettingsBtn" class="ghost-3d-btn">&larr; Back</button>
           </div>
 
           <div id="globalSettingsFeedback" class="alert-banner hidden"></div>
 
-          <div class="global-settings-btn-row">
-            <div class="global-settings-card">
-              <div class="global-settings-option">
-                <div>
-                  <strong>Signature &amp; Legal Name</strong>
-                  <small>Submit a new specimen signature or name update for Admin review.</small>
-                </div>
-                <button type="button" id="openSigChangeModalBtn" class="primary-3d-btn">
-                  Request Signature Change
-                </button>
-              </div>
+          <div class="global-settings-icon-row">
+            <div class="settings-icon-item" data-label="Request Signature Change">
+              <button
+                type="button"
+                id="openSigChangeModalBtn"
+                class="primary-3d-btn settings-icon-btn"
+                aria-label="Request Signature Change"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
             </div>
 
-            <div class="global-settings-card danger-card">
-              <div class="global-settings-option">
-                <div>
-                  <strong style="color:#dc2626;">Account Removal</strong>
-                  <small>Permanently remove this account profile from local storage.</small>
-                </div>
-                <button type="button" id="openDeleteAccountModalBtn" class="danger-3d-btn">
-                  Delete Account
-                </button>
-              </div>
+            <div class="settings-icon-item" data-label="Delete Account">
+              <button
+                type="button"
+                id="openDeleteAccountModalBtn"
+                class="danger-3d-btn settings-icon-btn"
+                aria-label="Delete Account"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -312,17 +479,11 @@
 
       <!-- DELETE ACCOUNT CONFIRMATION MODAL -->
       <div id="globalDeleteAccModal" class="global-settings-backdrop hidden">
-        <div class="global-settings-dialog" style="max-width: 430px;" role="dialog" aria-modal="true" aria-labelledby="globalDeleteAccTitle">
-          <div class="global-settings-head">
-            <div>
-              <span class="eyebrow" style="color:#dc2626;">Confirm Action</span>
-              <h3 id="globalDeleteAccTitle">Delete Account</h3>
-              <p>Are you sure you want to delete this account from your local session and return to Sign In?</p>
-            </div>
-          </div>
-          <div class="global-modal-actions">
-            <button type="button" id="cancelGlobalDeleteBtn" class="ghost-3d-btn">&larr; Back</button>
-            <button type="button" id="confirmGlobalDeleteBtn" class="danger-3d-btn">Confirm Delete</button>
+        <div class="global-settings-dialog delete-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="globalDeleteAccMsg">
+          <p id="globalDeleteAccMsg" class="delete-confirm-msg">Permanently remove this account. Are you sure to delete this account?</p>
+          <div class="global-modal-actions centered">
+            <button type="button" id="confirmGlobalDeleteBtn" class="danger-3d-btn">Accept</button>
+            <button type="button" id="cancelGlobalDeleteBtn" class="ghost-3d-btn">Cancel</button>
           </div>
         </div>
       </div>
@@ -470,11 +631,22 @@
       }
 
       try {
+        const avatarMap = getSavedAvatarMap();
+        getUserAvatarKeys(identity).forEach((k) => {
+          delete avatarMap[k];
+        });
+        localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(avatarMap));
+      } catch (err) {
+        // ignore
+      }
+
+      try {
         const current = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
-        if (current?.email) {
+        const targetEmail = (current?.email || identity.email || '').toLowerCase();
+        if (targetEmail) {
           const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || '[]');
           const filtered = accounts.filter(
-            (a) => (a.email || '').toLowerCase() !== current.email.toLowerCase()
+            (a) => (a.email || '').toLowerCase() !== targetEmail
           );
           localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(filtered));
         }
@@ -501,15 +673,20 @@
 
   function refreshTopbarIdentity() {
     const identity = resolveUserIdentity();
-    const pillName = document.getElementById('topbarUserPillName');
+    const pillBtn = document.getElementById('userPillBtn');
+    const topbarAvatar = document.getElementById('topbarAvatarCircle');
+    const popoverAvatar = document.getElementById('popoverAvatarCircle');
     const popName = document.getElementById('popoverUserName');
-    const popDept = document.getElementById('popoverUserDept');
     const popRole = document.getElementById('popoverUserRole');
     const popSpec = document.getElementById('popoverSpecimenWrap');
 
-    if (pillName) pillName.textContent = identity.name;
+    if (pillBtn) {
+      pillBtn.setAttribute('aria-label', `${identity.name} (${identity.role})`);
+      pillBtn.removeAttribute('title');
+    }
+    if (topbarAvatar) topbarAvatar.innerHTML = renderAvatarInner(identity, 22);
+    if (popoverAvatar) popoverAvatar.innerHTML = renderAvatarInner(identity, 42);
     if (popName) popName.textContent = identity.name;
-    if (popDept) popDept.textContent = identity.department;
     if (popRole) popRole.textContent = identity.role;
     if (popSpec) {
       if (identity.specimenSignature) {
@@ -522,6 +699,8 @@
     }
   }
 
+  const PENDING_NAV_KEY = 'leyeco_pending_nav';
+
   function getPortalNotifications(roleKey) {
     if (global.LeyecoRequisitionStore?.getNotifications) {
       return global.LeyecoRequisitionStore.getNotifications(roleKey);
@@ -532,11 +711,361 @@
       const norm = String(roleKey).toLowerCase();
       return list.filter((n) => {
         const t = String(n.targetRole || 'All').toLowerCase();
-        return t === 'all' || t === norm || (norm.includes('bac') && t.includes('bac')) || (norm.includes('warehouse') && t.includes('warehouse'));
+        if (t === 'all' || t === norm) return true;
+        if (norm.includes('bac') && t.includes('bac')) return true;
+        if (norm === 'warehouse section head' && t === 'warehouse section head') return true;
+        if (norm === 'warehouse head' && t === 'warehouse head') return true;
+        return false;
       });
     } catch (e) {
       return [];
     }
+  }
+
+  function markNotifReadById(id) {
+    if (global.LeyecoRequisitionStore?.markNotificationRead) {
+      global.LeyecoRequisitionStore.markNotificationRead(id);
+    } else {
+      try {
+        const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
+        const hit = list.find((item) => Number(item.id) === Number(id));
+        if (hit) {
+          hit.read = true;
+          hit.readAt = new Date().toLocaleString();
+        }
+        localStorage.setItem('leyeco_notifications_v1', JSON.stringify(list));
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
+
+  function resolveNotificationRoute(n) {
+    if (!n) return null;
+    const title = String(n.title || '').toLowerCase();
+    const target = String(n.targetRole || '').toLowerCase();
+    const type = String(n.type || '').toLowerCase();
+    const ref = String(n.ref || '').trim();
+
+    if (
+      title.includes('incoming delivery') ||
+      (type === 'delivery' &&
+        (title.includes('issued') || ref.toUpperCase().startsWith('PO-')) &&
+        !title.includes('completed') &&
+        !title.includes('closed'))
+    ) {
+      if (target === 'requestor') {
+        return { pagePath: 'requestor/dashboard.html', view: 'history', ref };
+      }
+      return { pagePath: 'warehouse/receiving.html', view: 'inspect', ref };
+    }
+
+    if (type === 'delivery' || title.includes('completed') || title.includes('closed')) {
+      if (target === 'purchaser') {
+        return { pagePath: 'procurement/po_hub.html', view: 'history', ref };
+      }
+      if (target === 'requestor') {
+        return { pagePath: 'requestor/dashboard.html', view: 'history', ref };
+      }
+      return { pagePath: 'warehouse/receiving.html', view: 'archive', ref };
+    }
+
+    if (type === 'aoc' || title.includes('aoc') || title.includes('canvass')) {
+      if (target === 'purchaser' || title.includes('aoc ready for po')) {
+        return { pagePath: 'procurement/po_hub.html', view: 'ready', ref };
+      }
+      if (title.includes('finalized') || title.includes('approved')) {
+        return { pagePath: 'bac/canvassing.html', view: 'approved', ref };
+      }
+      if (title.includes('submitted')) {
+        return { pagePath: 'bac/canvassing.html', view: 'approvals', ref };
+      }
+      return { pagePath: 'bac/canvassing.html', view: 'builder', ref };
+    }
+
+    if (target === 'admin' || title.includes('signature change') || title.includes('registration')) {
+      if (title.includes('registration') || title.includes('account')) {
+        return { pagePath: 'admin/dashboard.html', view: 'approvals', ref };
+      }
+      return { pagePath: 'admin/dashboard.html', view: 'sig-requests', ref };
+    }
+
+    if (target === 'department head') {
+      return { pagePath: 'approvals/dept_head.html', view: 'awaiting', ref };
+    }
+    if (target === 'warehouse section head') {
+      return { pagePath: 'approvals/warehouse_check.html', view: 'awaiting', ref };
+    }
+    if (target === 'budget officer') {
+      return { pagePath: 'approvals/budget_officer.html', view: 'awaiting', ref };
+    }
+    if (target === 'auditor') {
+      return { pagePath: 'approvals/auditor.html', view: 'awaiting', ref };
+    }
+    if (target === 'general manager') {
+      return { pagePath: 'approvals/general_manager.html', view: 'awaiting', ref };
+    }
+
+    if (target === 'requestor') {
+      if (title.includes('disapproved') || title.includes('returned')) {
+        return { pagePath: 'requestor/dashboard.html', view: 'returned', ref };
+      }
+      if (title.includes('ready for bac') || title.includes('approved')) {
+        return { pagePath: 'requestor/dashboard.html', view: 'approved', ref };
+      }
+      return { pagePath: 'requestor/dashboard.html', view: 'pending', ref };
+    }
+
+    if (ref.toUpperCase().startsWith('PO-')) {
+      return { pagePath: 'procurement/po_hub.html', view: 'history', ref };
+    }
+    return null;
+  }
+
+  function closeUserPopoverImmediately(forceKeepClosed = true) {
+    const wrap = document.getElementById('userMenuWrap');
+    const pillBtn = document.getElementById('userPillBtn');
+
+    if (wrap) {
+      wrap.classList.remove('open', 'hover-open');
+      if (forceKeepClosed) {
+        wrap.classList.add('force-closed');
+      } else {
+        wrap.classList.remove('force-closed');
+      }
+    }
+    pillBtn?.setAttribute('aria-expanded', 'false');
+    pillBtn?.blur();
+  }
+
+  function closeNotifPopoverImmediately(forceKeepClosed = true) {
+    const notifWrap = document.getElementById('notifMenuWrap');
+    const notifBtn = document.getElementById('notifBellBtn');
+    const settingsWrap = document.getElementById('notifSettingsWrap');
+    const settingsDropdown = document.getElementById('notifSettingsDropdown');
+    const settingsBtn = document.getElementById('notifSettingsBtn');
+
+    settingsWrap?.classList.remove('open');
+    settingsDropdown?.classList.add('hidden');
+    settingsBtn?.setAttribute('aria-expanded', 'false');
+
+    if (notifWrap) {
+      notifWrap.classList.remove('open', 'hover-open');
+      if (forceKeepClosed) {
+        notifWrap.classList.add('force-closed');
+      } else {
+        notifWrap.classList.remove('force-closed');
+      }
+    }
+    notifBtn?.setAttribute('aria-expanded', 'false');
+    notifBtn?.blur();
+  }
+
+  function navigateFromNotification(n) {
+    if (!n) return;
+    markNotifReadById(n.id);
+    closeNotifPopoverImmediately();
+    closeNotificationHistoryView(true);
+    renderTopbarNotifications();
+
+    const route = resolveNotificationRoute(n);
+    if (!route) return;
+
+    const currentPath = window.location.pathname.replaceAll('\\', '/').toLowerCase();
+    if (currentPath.endsWith('/' + route.pagePath.toLowerCase())) {
+      global.__leyecoPendingNav = route;
+      window.dispatchEvent(new CustomEvent('leyeco:navigate', { detail: route }));
+      return;
+    }
+
+    try {
+      sessionStorage.setItem(PENDING_NAV_KEY, JSON.stringify(route));
+    } catch (e) {
+      // ignore storage errors
+    }
+    window.location.href = '../' + route.pagePath;
+  }
+
+  let savedHeaderSnapshot = null;
+
+  function ensureNotificationHistorySection() {
+    const main = document.querySelector('main.main-content') || document.querySelector('main');
+    if (!main) return null;
+
+    let section = document.getElementById('notifHistoryView');
+    if (section) return section;
+
+    section = document.createElement('section');
+    section.id = 'notifHistoryView';
+    section.className = 'panel-card hidden no-print';
+    section.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Viewed &amp; Archived Alerts</span>
+          <h2>Notification History</h2>
+          <span class="panel-hint">Previously read or navigated notifications for this workspace role</span>
+        </div>
+        <div class="notif-history-controls">
+          <input type="text" id="notifHistorySearch" class="mini-search" placeholder="Search title, RF/PO ref, or message..." />
+          <select id="notifHistoryFilter" class="filter-select" aria-label="Filter notification type">
+            <option value="">All Types</option>
+            <option value="delivery">Deliveries</option>
+            <option value="signature">Signatures</option>
+            <option value="aoc">AOC &amp; Bids</option>
+            <option value="requisition">Requisitions</option>
+            <option value="warning">Returned / Warnings</option>
+            <option value="info">General Info</option>
+          </select>
+          <button type="button" id="notifClearHistoryBtn" class="danger-3d-btn">Clear History</button>
+          <button type="button" id="notifHistoryBackBtn" class="ghost-3d-btn">&larr; Back</button>
+        </div>
+      </div>
+      <div id="notifHistoryList" class="notif-history-list"></div>
+    `;
+
+    const banner = main.querySelector('.alert-banner');
+    if (banner && banner.nextSibling) {
+      main.insertBefore(section, banner.nextSibling);
+    } else {
+      main.appendChild(section);
+    }
+
+    document.getElementById('notifHistorySearch')?.addEventListener('input', renderNotificationHistoryView);
+    document.getElementById('notifHistoryFilter')?.addEventListener('change', renderNotificationHistoryView);
+    document.getElementById('notifHistoryBackBtn')?.addEventListener('click', () => {
+      closeNotificationHistoryView(false);
+    });
+    document.getElementById('notifClearHistoryBtn')?.addEventListener('click', () => {
+      const roleKey = resolveUserIdentity().roleKey;
+      if (global.LeyecoRequisitionStore?.clearReadNotifications) {
+        global.LeyecoRequisitionStore.clearReadNotifications(roleKey);
+      } else {
+        try {
+          const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
+          const remaining = list.filter((n) => !n.read);
+          localStorage.setItem('leyeco_notifications_v1', JSON.stringify(remaining));
+        } catch (err) {
+          // ignore
+        }
+      }
+      renderNotificationHistoryView();
+      renderTopbarNotifications();
+    });
+
+    return section;
+  }
+
+  function renderNotificationHistoryView() {
+    const listEl = document.getElementById('notifHistoryList');
+    if (!listEl) return;
+
+    const identity = resolveUserIdentity();
+    const q = (document.getElementById('notifHistorySearch')?.value || '').trim().toLowerCase();
+    const typeFilter = (document.getElementById('notifHistoryFilter')?.value || '').trim().toLowerCase();
+
+    const readItems = getPortalNotifications(identity.roleKey).filter((n) => {
+      if (!n.read) return false;
+      const matchesType = !typeFilter || String(n.type || 'info').toLowerCase() === typeFilter;
+      const matchesSearch =
+        !q ||
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.message || '').toLowerCase().includes(q) ||
+        (n.ref || '').toLowerCase().includes(q);
+      return matchesType && matchesSearch;
+    });
+
+    if (!readItems.length) {
+      listEl.innerHTML = `<div class="notif-empty">No viewed notifications in history match your current filter.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = readItems
+      .map(
+        (n) => `
+          <div class="notif-history-card">
+            <div class="notif-history-main">
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <span class="notif-type-badge">${escapeHtml(n.type || 'info')}</span>
+                <strong>${escapeHtml(n.title)}</strong>
+              </div>
+              <p>${escapeHtml(n.message)}</p>
+              <div class="notif-history-meta">
+                <span><strong>Received:</strong> ${escapeHtml(n.timestamp || '—')}</span>
+                <span><strong>Viewed:</strong> ${escapeHtml(n.readAt || n.timestamp || 'Read')}</span>
+                ${n.ref ? `<span><strong>Ref:</strong> ${escapeHtml(n.ref)}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="ghost-3d-btn js-history-open-btn" data-notif-id="${n.id}">Open View &rarr;</button>
+          </div>`
+      )
+      .join('');
+
+    listEl.querySelectorAll('.js-history-open-btn[data-notif-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.notifId);
+        const target = getPortalNotifications(identity.roleKey).find((x) => Number(x.id) === id);
+        if (target) navigateFromNotification(target);
+      });
+    });
+  }
+
+  function openNotificationHistoryView() {
+    closeNotifPopoverImmediately();
+    const main = document.querySelector('main.main-content') || document.querySelector('main');
+    const historySection = ensureNotificationHistorySection();
+    if (!main || !historySection) return;
+
+    Array.from(main.children).forEach((child) => {
+      if (
+        child === historySection ||
+        child.classList.contains('page-header') ||
+        child.classList.contains('workspace-toolbar') ||
+        child.classList.contains('alert-banner')
+      ) {
+        return;
+      }
+      child.classList.add('notif-suppressed-view');
+    });
+
+    const headerEl = main.querySelector('.page-header');
+    if (headerEl && !savedHeaderSnapshot) {
+      const h1 = headerEl.querySelector('h1');
+      const p = headerEl.querySelector('p');
+      const eyebrow = headerEl.querySelector('.eyebrow');
+      savedHeaderSnapshot = {
+        h1El: h1,
+        pEl: p,
+        eyebrowEl: eyebrow,
+        h1Text: h1 ? h1.textContent : '',
+        pText: p ? p.textContent : '',
+        eyebrowText: eyebrow ? eyebrow.textContent : '',
+      };
+      if (eyebrow) eyebrow.textContent = 'Notifications & Alerts';
+      if (h1) h1.textContent = 'Notification History';
+      if (p) p.textContent = 'Inspect previously viewed notifications and jump directly to their related workspace views.';
+    }
+
+    historySection.classList.remove('hidden');
+    renderNotificationHistoryView();
+  }
+
+  function closeNotificationHistoryView(skipRestoreHeader = false) {
+    const main = document.querySelector('main.main-content') || document.querySelector('main');
+    const historySection = document.getElementById('notifHistoryView');
+    if (historySection) historySection.classList.add('hidden');
+
+    if (main) {
+      main.querySelectorAll('.notif-suppressed-view').forEach((el) => {
+        el.classList.remove('notif-suppressed-view');
+      });
+    }
+
+    if (!skipRestoreHeader && savedHeaderSnapshot) {
+      if (savedHeaderSnapshot.eyebrowEl) savedHeaderSnapshot.eyebrowEl.textContent = savedHeaderSnapshot.eyebrowText;
+      if (savedHeaderSnapshot.h1El) savedHeaderSnapshot.h1El.textContent = savedHeaderSnapshot.h1Text;
+      if (savedHeaderSnapshot.pEl) savedHeaderSnapshot.pEl.textContent = savedHeaderSnapshot.pText;
+    }
+    savedHeaderSnapshot = null;
   }
 
   function renderTopbarNotifications() {
@@ -545,25 +1074,25 @@
     const badgeEl = document.getElementById('notifCountBadge');
     if (!listEl || !badgeEl) return;
 
-    const items = getPortalNotifications(identity.roleKey);
-    const unread = items.filter((n) => !n.read).length;
+    const allForRole = getPortalNotifications(identity.roleKey);
+    const unreadItems = allForRole.filter((n) => !n.read);
 
-    badgeEl.textContent = String(unread);
-    badgeEl.classList.toggle('hidden', unread === 0);
+    badgeEl.textContent = String(unreadItems.length);
+    badgeEl.classList.toggle('hidden', unreadItems.length === 0);
 
-    if (!items.length) {
-      listEl.innerHTML = `<div class="notif-empty">No status or signature alerts right now.</div>`;
+    if (!unreadItems.length) {
+      listEl.innerHTML = `<div class="notif-empty">No unread notifications right now.<br/>Use <strong>⚙ &rarr; View Notification History</strong> for past alerts.</div>`;
       return;
     }
 
-    listEl.innerHTML = items
+    listEl.innerHTML = unreadItems
       .slice(0, 12)
       .map(
         (n) => `
-          <button type="button" class="notif-item ${n.read ? '' : 'unread'}" data-notif-id="${n.id}">
+          <button type="button" class="notif-item unread" data-notif-id="${n.id}">
             <div class="notif-item-top">
               <strong>${escapeHtml(n.title)}</strong>
-              ${n.read ? '' : '<span style="width:7px;height:7px;border-radius:50%;background:var(--primary);display:inline-block;"></span>'}
+              <span style="width:7px;height:7px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
             </div>
             <p>${escapeHtml(n.message)}</p>
             <small>${escapeHtml(n.timestamp || '')}</small>
@@ -572,26 +1101,132 @@
       .join('');
 
     listEl.querySelectorAll('.notif-item[data-notif-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const id = Number(btn.dataset.notifId);
-        if (global.LeyecoRequisitionStore?.markNotificationRead) {
-          global.LeyecoRequisitionStore.markNotificationRead(id);
-        } else {
-          try {
-            const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
-            const hit = list.find((item) => Number(item.id) === id);
-            if (hit) hit.read = true;
-            localStorage.setItem('leyeco_notifications_v1', JSON.stringify(list));
-          } catch (e) {
-            // ignore
-          }
+        const notif = unreadItems.find((x) => Number(x.id) === id);
+        if (notif) {
+          navigateFromNotification(notif);
         }
-        renderTopbarNotifications();
+      });
+    });
+
+    if (!document.getElementById('notifHistoryView')?.classList.contains('hidden')) {
+      renderNotificationHistoryView();
+    }
+  }
+
+  function initBurgerHoverMenu() {
+    const HOVER_LEAVE_GRACE_MS = 180;
+
+    document.querySelectorAll('.burger-menu-wrap').forEach((menuWrap) => {
+      const btn = menuWrap.querySelector('.burger-menu-btn');
+      const card = menuWrap.querySelector('.menu-dropdown-card');
+      if (!btn || !card) return;
+
+      const totalCards = card.querySelectorAll('.menu-option-card').length;
+      const sectionBlocks = card.querySelectorAll('.menu-section-block').length;
+      if (totalCards >= 5 || sectionBlocks > 1) {
+        card.classList.add('menu-wide');
+      } else if (totalCards === 3) {
+        card.classList.add('menu-medium');
+      }
+
+      card.querySelectorAll('.menu-hub-grid').forEach((grid) => {
+        const directCount = grid.querySelectorAll(':scope > .menu-option-card').length;
+        if (directCount === 2) {
+          grid.classList.add('menu-grid-2');
+        } else if (directCount === 3 || directCount >= 5) {
+          grid.classList.add('menu-grid-3');
+        }
+      });
+
+      let hoverCloseTimer = null;
+
+      function clearHoverCloseTimer() {
+        if (hoverCloseTimer) {
+          clearTimeout(hoverCloseTimer);
+          hoverCloseTimer = null;
+        }
+      }
+
+      function keepMenuHoverOpen(forceUnblock = false) {
+        clearHoverCloseTimer();
+        closeNotifPopoverImmediately(false);
+        closeUserPopoverImmediately(false);
+        if (forceUnblock) {
+          menuWrap.classList.remove('force-closed');
+        }
+        if (!menuWrap.classList.contains('force-closed')) {
+          menuWrap.classList.add('hover-open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      function scheduleMenuHoverClose() {
+        clearHoverCloseTimer();
+        hoverCloseTimer = setTimeout(() => {
+          hoverCloseTimer = null;
+          menuWrap.classList.remove('hover-open', 'force-closed');
+          btn.setAttribute('aria-expanded', menuWrap.classList.contains('open') ? 'true' : 'false');
+        }, HOVER_LEAVE_GRACE_MS);
+      }
+
+      menuWrap.addEventListener('mouseenter', () => keepMenuHoverOpen(true));
+      btn.addEventListener('mouseenter', () => keepMenuHoverOpen(true));
+      card.addEventListener('mouseenter', () => keepMenuHoverOpen(false));
+
+      menuWrap.addEventListener('mouseleave', scheduleMenuHoverClose);
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearHoverCloseTimer();
+        closeNotifPopoverImmediately(false);
+        closeUserPopoverImmediately(false);
+
+        if (menuWrap.classList.contains('open')) {
+          menuWrap.classList.remove('open', 'hover-open');
+          menuWrap.classList.add('force-closed');
+          btn.setAttribute('aria-expanded', 'false');
+        } else {
+          menuWrap.classList.remove('force-closed');
+          menuWrap.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      card.addEventListener('click', (e) => {
+        const option = e.target.closest('.menu-option-card');
+        if (option) {
+          clearHoverCloseTimer();
+          closeNotificationHistoryView(true);
+          menuWrap.classList.remove('open', 'hover-open');
+          menuWrap.classList.add('force-closed');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menuWrap.contains(e.target)) {
+          clearHoverCloseTimer();
+          menuWrap.classList.remove('open', 'hover-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (menuWrap.classList.contains('open') || menuWrap.classList.contains('hover-open'))) {
+          clearHoverCloseTimer();
+          menuWrap.classList.remove('open', 'hover-open');
+          menuWrap.classList.add('force-closed');
+          btn.setAttribute('aria-expanded', 'false');
+        }
       });
     });
   }
 
   function initTopbarUserPopover() {
+    initBurgerHoverMenu();
     const container = document.querySelector('.topbar-actions');
     if (!container) return;
 
@@ -611,10 +1246,25 @@
           <span class="notif-count-badge hidden" id="notifCountBadge">0</span>
         </button>
 
-        <div class="notif-popover-card" id="notifPopoverCard" role="region" aria-label="Status and signature notifications">
+        <div class="notif-popover-card" id="notifPopoverCard" role="region" aria-label="Notifications">
           <div class="notif-head">
             <strong>Notifications</strong>
-            <button type="button" id="notifMarkAllBtn" class="notif-mark-all-btn">Mark all read</button>
+            <div class="notif-settings-wrap" id="notifSettingsWrap">
+              <button
+                type="button"
+                id="notifSettingsBtn"
+                class="notif-settings-btn"
+                title="Notification Options"
+                aria-label="Notification Options"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >&#9881;&#xFE0E;</button>
+
+              <div class="notif-settings-dropdown hidden" id="notifSettingsDropdown" role="menu">
+                <button type="button" id="notifMarkAllBtn" class="notif-menu-action-btn" role="menuitem">Mark all read</button>
+                <button type="button" id="notifHistoryBtn" class="notif-menu-action-btn" role="menuitem">View Notification History</button>
+              </div>
+            </div>
           </div>
           <div id="notifPopoverList" class="notif-list"></div>
         </div>
@@ -625,18 +1275,33 @@
           type="button"
           class="user-pill-btn"
           id="userPillBtn"
+          aria-label="${escapeHtml(identity.name)}"
           aria-haspopup="true"
           aria-expanded="false"
         >
-          <span class="status-dot"></span>
-          <span id="topbarUserPillName">${escapeHtml(identity.name)}</span>
-          <span class="user-pill-caret" aria-hidden="true">▾</span>
+          <span class="topbar-avatar-circle" id="topbarAvatarCircle">${renderAvatarInner(identity, 22)}</span>
+          <span class="avatar-online-dot" aria-hidden="true"></span>
         </button>
 
         <div class="user-popover-card" id="userPopoverCard" role="menu">
           <div class="popover-profile-head">
+            <div class="popover-avatar-wrap">
+              <div class="popover-avatar-circle" id="popoverAvatarCircle">${renderAvatarInner(identity, 42)}</div>
+              <button
+                type="button"
+                class="avatar-camera-btn"
+                id="avatarUploadBtn"
+                aria-label="Upload Profile Picture"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </button>
+              <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" />
+            </div>
+
             <strong id="popoverUserName">${escapeHtml(identity.name)}</strong>
-            <span class="popover-profile-dept" id="popoverUserDept">${escapeHtml(identity.department)}</span>
             <span class="popover-role-badge" id="popoverUserRole">${escapeHtml(identity.role)}</span>
             <div id="popoverSpecimenWrap" class="popover-specimen-box ${identity.specimenSignature ? '' : 'hidden'}">
               ${identity.specimenSignature ? `<img src="${identity.specimenSignature}" alt="Active Specimen Signature" />` : ''}
@@ -644,14 +1309,37 @@
           </div>
 
           <div class="popover-actions">
-            <button type="button" id="popoverThemeToggle" class="popover-action-btn"></button>
-            <button type="button" id="popoverSettingsBtn" class="popover-action-btn">
-              <span>⚙️ Settings</span>
-              <span>Open</span>
+            <button
+              type="button"
+              id="popoverThemeToggle"
+              class="popover-action-btn"
+              data-label="Dark Mode"
+              aria-label="Dark Mode"
+            ></button>
+            <button
+              type="button"
+              id="popoverSettingsBtn"
+              class="popover-action-btn"
+              data-label="Settings"
+              aria-label="Settings"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
             </button>
-            <button type="button" id="popoverLogoutBtn" class="popover-action-btn danger">
-              <span>🚪 Log Out</span>
-              <span>&rarr;</span>
+            <button
+              type="button"
+              id="popoverLogoutBtn"
+              class="popover-action-btn danger"
+              data-label="Log Out"
+              aria-label="Log Out"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
             </button>
           </div>
         </div>
@@ -662,14 +1350,62 @@
     const pillBtn = document.getElementById('userPillBtn');
     const notifWrap = document.getElementById('notifMenuWrap');
     const notifBtn = document.getElementById('notifBellBtn');
+    const settingsWrap = document.getElementById('notifSettingsWrap');
+    const settingsBtn = document.getElementById('notifSettingsBtn');
+    const settingsDropdown = document.getElementById('notifSettingsDropdown');
+
+    let notifHoverOpenedAt = 0;
+    let userHoverOpenedAt = 0;
+
+    notifWrap?.addEventListener('mouseenter', () => {
+      closeUserPopoverImmediately(true);
+      notifWrap.classList.remove('force-closed');
+      notifWrap.classList.add('hover-open');
+      notifHoverOpenedAt = Date.now();
+      notifBtn?.setAttribute('aria-expanded', 'true');
+      renderTopbarNotifications();
+    });
+
+    notifWrap?.addEventListener('mouseleave', () => {
+      notifWrap.classList.remove('hover-open', 'force-closed');
+      notifHoverOpenedAt = 0;
+      notifBtn?.setAttribute('aria-expanded', notifWrap.classList.contains('open') ? 'true' : 'false');
+    });
 
     notifBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      wrap?.classList.remove('open');
-      pillBtn?.setAttribute('aria-expanded', 'false');
-      const isOpen = notifWrap.classList.toggle('open');
-      notifBtn.setAttribute('aria-expanded', String(isOpen));
+      closeUserPopoverImmediately(true);
+      document.querySelectorAll('.burger-menu-wrap.open').forEach((m) => m.classList.remove('open'));
+      settingsWrap?.classList.remove('open');
+      settingsDropdown?.classList.add('hidden');
+      settingsBtn?.setAttribute('aria-expanded', 'false');
+
+      const isPinnedOpen = notifWrap.classList.contains('open');
+      const isForceClosed = notifWrap.classList.contains('force-closed');
+      const hoveredOpenLongEnough =
+        !isForceClosed &&
+        notifWrap.classList.contains('hover-open') &&
+        notifHoverOpenedAt > 0 &&
+        Date.now() - notifHoverOpenedAt > 360;
+
+      if (isPinnedOpen || hoveredOpenLongEnough) {
+        closeNotifPopoverImmediately(true);
+        notifHoverOpenedAt = 0;
+        return;
+      }
+
+      notifWrap.classList.remove('force-closed');
+      notifWrap.classList.add('open');
+      notifBtn.setAttribute('aria-expanded', 'true');
       renderTopbarNotifications();
+    });
+
+    settingsBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = settingsDropdown?.classList.contains('hidden');
+      settingsDropdown?.classList.toggle('hidden', !willOpen);
+      settingsWrap?.classList.toggle('open', Boolean(willOpen));
+      settingsBtn.setAttribute('aria-expanded', String(Boolean(willOpen)));
     });
 
     document.getElementById('notifMarkAllBtn')?.addEventListener('click', (e) => {
@@ -678,46 +1414,112 @@
         global.LeyecoRequisitionStore.markAllNotificationsRead(resolveUserIdentity().roleKey);
       } else {
         try {
+          const nowStr = new Date().toLocaleString();
           const list = JSON.parse(localStorage.getItem('leyeco_notifications_v1') || '[]');
           list.forEach((n) => {
-            n.read = true;
+            if (!n.read) {
+              n.read = true;
+              n.readAt = nowStr;
+            }
           });
           localStorage.setItem('leyeco_notifications_v1', JSON.stringify(list));
         } catch (err) {
           // ignore
         }
       }
+      settingsDropdown?.classList.add('hidden');
+      settingsWrap?.classList.remove('open');
+      settingsBtn?.setAttribute('aria-expanded', 'false');
       renderTopbarNotifications();
+    });
+
+    document.getElementById('notifHistoryBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNotificationHistoryView();
+    });
+
+    wrap?.addEventListener('mouseenter', () => {
+      closeNotifPopoverImmediately(true);
+      wrap.classList.remove('force-closed');
+      wrap.classList.add('hover-open');
+      userHoverOpenedAt = Date.now();
+      pillBtn?.setAttribute('aria-expanded', 'true');
+    });
+
+    wrap?.addEventListener('mouseleave', () => {
+      wrap.classList.remove('hover-open', 'force-closed');
+      userHoverOpenedAt = 0;
+      pillBtn?.setAttribute('aria-expanded', wrap.classList.contains('open') ? 'true' : 'false');
     });
 
     pillBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      notifWrap?.classList.remove('open');
-      notifBtn?.setAttribute('aria-expanded', 'false');
-      const isOpen = wrap.classList.toggle('open');
-      pillBtn.setAttribute('aria-expanded', String(isOpen));
+      closeNotifPopoverImmediately(true);
+      document.querySelectorAll('.burger-menu-wrap.open').forEach((m) => m.classList.remove('open'));
+
+      const isPinnedOpen = wrap.classList.contains('open');
+      const isForceClosed = wrap.classList.contains('force-closed');
+      const hoveredOpenLongEnough =
+        !isForceClosed &&
+        wrap.classList.contains('hover-open') &&
+        userHoverOpenedAt > 0 &&
+        Date.now() - userHoverOpenedAt > 360;
+
+      if (isPinnedOpen || hoveredOpenLongEnough) {
+        closeUserPopoverImmediately(true);
+        userHoverOpenedAt = 0;
+        return;
+      }
+
+      wrap.classList.remove('force-closed');
+      wrap.classList.add('open');
+      pillBtn.setAttribute('aria-expanded', 'true');
     });
 
     document.addEventListener('click', (e) => {
       if (wrap && !wrap.contains(e.target)) {
-        wrap.classList.remove('open');
-        pillBtn?.setAttribute('aria-expanded', 'false');
+        closeUserPopoverImmediately(false);
+        userHoverOpenedAt = 0;
+      }
+      if (settingsWrap && !settingsWrap.contains(e.target)) {
+        settingsWrap.classList.remove('open');
+        settingsDropdown?.classList.add('hidden');
+        settingsBtn?.setAttribute('aria-expanded', 'false');
       }
       if (notifWrap && !notifWrap.contains(e.target)) {
-        notifWrap.classList.remove('open');
-        notifBtn?.setAttribute('aria-expanded', 'false');
+        closeNotifPopoverImmediately(false);
+        notifHoverOpenedAt = 0;
       }
     });
 
+    document.addEventListener(
+      'click',
+      (e) => {
+        const histEl = document.getElementById('notifHistoryView');
+        if (
+          histEl &&
+          !histEl.classList.contains('hidden') &&
+          e.target.closest('#openMenuBtn, #approverBurgerBtn, #adminBurgerBtn, .menu-option-card')
+        ) {
+          closeNotificationHistoryView(true);
+        }
+      },
+      true
+    );
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (wrap?.classList.contains('open')) {
-          wrap.classList.remove('open');
-          pillBtn?.setAttribute('aria-expanded', 'false');
+        if (wrap?.classList.contains('open') || wrap?.classList.contains('hover-open')) {
+          closeUserPopoverImmediately(true);
+          userHoverOpenedAt = 0;
         }
-        if (notifWrap?.classList.contains('open')) {
-          notifWrap.classList.remove('open');
-          notifBtn?.setAttribute('aria-expanded', 'false');
+        if (settingsWrap?.classList.contains('open')) {
+          settingsWrap.classList.remove('open');
+          settingsDropdown?.classList.add('hidden');
+          settingsBtn?.setAttribute('aria-expanded', 'false');
+        } else if (notifWrap?.classList.contains('open') || notifWrap?.classList.contains('hover-open')) {
+          closeNotifPopoverImmediately(true);
+          notifHoverOpenedAt = 0;
         }
       }
     });
@@ -725,9 +1527,27 @@
     document.getElementById('popoverThemeToggle')?.addEventListener('click', toggleTheme);
     document.getElementById('popoverLogoutBtn')?.addEventListener('click', logoutUser);
 
+    const avatarUploadBtn = document.getElementById('avatarUploadBtn');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+
+    avatarUploadBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      avatarFileInput?.click();
+    });
+
+    avatarFileInput?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      resizeAvatarFile(file, (dataUrl) => {
+        saveUserAvatar(resolveUserIdentity(), dataUrl);
+        refreshTopbarIdentity();
+      });
+      e.target.value = '';
+    });
+
     document.getElementById('popoverSettingsBtn')?.addEventListener('click', () => {
-      wrap?.classList.remove('open');
-      pillBtn?.setAttribute('aria-expanded', 'false');
+      closeUserPopoverImmediately(true);
+      userHoverOpenedAt = 0;
       openSettingsModal();
     });
 
@@ -749,9 +1569,28 @@
     initTopbarUserPopover();
   }
 
+  function consumePendingNavigation() {
+    if (global.__leyecoPendingNav) {
+      const route = global.__leyecoPendingNav;
+      global.__leyecoPendingNav = null;
+      return route;
+    }
+    try {
+      const raw = sessionStorage.getItem(PENDING_NAV_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(PENDING_NAV_KEY);
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
   global.LeyecoUserPopover = {
     refresh: refreshTopbarIdentity,
     refreshNotifications: renderTopbarNotifications,
+    openNotificationHistoryView,
+    closeNotificationHistoryView,
+    consumePendingNavigation,
     applyTheme,
     toggleTheme,
     openSettingsModal,

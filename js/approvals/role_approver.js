@@ -33,7 +33,6 @@
 
   const approverBurgerBtn = document.getElementById('approverBurgerBtn');
   const viewSections = {
-    menu: document.getElementById('viewMenu'),
     awaiting: document.getElementById('viewAwaiting'),
     review: document.getElementById('reviewCard'),
     'approver-history': document.getElementById('viewApproverHistory'),
@@ -439,27 +438,12 @@
   }
 
   function switchView(viewKey) {
-    if (!viewSections[viewKey]) return;
-    if (viewKey !== 'menu') {
-      lastNonMenuView = viewKey;
-    }
-    currentView = viewKey;
-    updateHeaderForView(viewKey);
+    const resolvedView = viewSections[viewKey] ? viewKey : lastNonMenuView || 'awaiting';
+    lastNonMenuView = resolvedView;
+    currentView = resolvedView;
+    updateHeaderForView(resolvedView);
 
-    if (approverBurgerBtn) {
-      const isMenuOpen = viewKey === 'menu';
-      approverBurgerBtn.classList.toggle('active', isMenuOpen);
-      approverBurgerBtn.setAttribute('aria-expanded', isMenuOpen ? 'true' : 'false');
-    }
-
-    const menuActiveView =
-      viewKey === 'menu'
-        ? lastNonMenuView === 'review'
-          ? 'awaiting'
-          : lastNonMenuView
-        : viewKey === 'review'
-          ? 'awaiting'
-          : viewKey;
+    const menuActiveView = resolvedView === 'review' ? 'awaiting' : resolvedView;
 
     document.querySelectorAll('[data-view]').forEach((btn) => {
       if (btn.classList.contains('nav-item') || btn.classList.contains('menu-option-card')) {
@@ -467,7 +451,7 @@
       }
     });
 
-    const activeSection = viewSections[viewKey];
+    const activeSection = viewSections[resolvedView];
     const seenSections = new Set();
     Object.values(viewSections).forEach((section) => {
       if (!section || seenSections.has(section)) return;
@@ -475,26 +459,18 @@
       section.classList.toggle('hidden', section !== activeSection);
     });
 
-    if (viewKey === 'create') {
+    if (resolvedView === 'create') {
       syncCreateFormIdentity(false);
       recalcApproverTotals();
       ensureCreateSigPad();
-    } else if (MY_TRACKER_META[viewKey]) {
+    } else if (MY_TRACKER_META[resolvedView]) {
       renderMyTrackerTable();
-    } else if (viewKey === 'approver-history') {
+    } else if (resolvedView === 'approver-history') {
       renderApproverHistoryTable();
-    } else if (viewKey === 'awaiting') {
+    } else if (resolvedView === 'awaiting') {
       renderTables();
     }
   }
-
-  approverBurgerBtn?.addEventListener('click', () => {
-    if (currentView === 'menu') {
-      switchView(lastNonMenuView || 'awaiting');
-    } else {
-      switchView('menu');
-    }
-  });
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-view]');
@@ -1352,6 +1328,23 @@
     }
   });
 
+  function applyApproverNotificationRoute(route) {
+    if (!route || !route.view) return;
+    const ref = (route.ref || '').trim().toLowerCase();
+    if (ref) {
+      const hit = Store.getRequisitions().find((r) => (r.rf_control_no || '').toLowerCase() === ref);
+      if (hit) {
+        inspectRequisition(hit.id, true);
+        return;
+      }
+    }
+    if (viewSections[route.view]) {
+      switchView(route.view);
+    }
+  }
+
+  window.addEventListener('leyeco:navigate', (e) => applyApproverNotificationRoute(e.detail));
+
   /* --------------------------------------------------------------------------
    * Initial Boot
    * ----------------------------------------------------------------------- */
@@ -1366,5 +1359,7 @@
   renderAllHistoryViews();
   renderMyChangeRequests();
   switchView('awaiting');
+  const pendingApproverNav = window.LeyecoUserPopover?.consumePendingNavigation?.();
+  if (pendingApproverNav) applyApproverNotificationRoute(pendingApproverNav);
   openFirstLoginModalIfNeeded();
 })();

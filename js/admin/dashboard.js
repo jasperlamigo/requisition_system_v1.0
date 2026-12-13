@@ -16,19 +16,19 @@ const ROLES = [
 const ACCOUNTS_STORAGE_KEY = 'leyeco_accounts_v1';
 
 const DEFAULT_LOCAL_ACCOUNTS = [
-  { id: 1, full_name: 'System Administrator', email: 'admin@leyeco.com', password: 'password', department: 'Administration', role: 'Admin', status: 'active', created_at: '2026-12-01 08:00:00' },
-  { id: 2, full_name: 'Juan Dela Cruz', email: 'juan@leyeco.com', password: 'password', department: 'Engineering', role: 'Requestor', status: 'active', created_at: '2026-12-01 08:05:00' },
-  { id: 3, full_name: 'Engr. Roberto Mendoza', email: 'depthead@leyeco.com', password: 'password', department: 'Engineering', role: 'Department Head', status: 'active', created_at: '2026-12-01 08:10:00' },
-  { id: 4, full_name: 'Ramonito Villanueva (Check)', email: 'warehousecheck@leyeco.com', password: 'password', department: 'Warehouse', role: 'Warehouse Section Head', status: 'active', created_at: '2026-12-01 08:15:00' },
-  { id: 5, full_name: 'Elena Bautista', email: 'budget@leyeco.com', password: 'password', department: 'Finance', role: 'Budget Officer', status: 'active', created_at: '2026-12-01 08:20:00' },
-  { id: 6, full_name: 'Atty. Marco Navarro', email: 'auditor@leyeco.com', password: 'password', department: 'Finance', role: 'Auditor', status: 'active', created_at: '2026-12-01 08:25:00' },
-  { id: 7, full_name: 'Dir. Arturo Villanueva', email: 'gm@leyeco.com', password: 'password', department: 'Administration', role: 'General Manager', status: 'active', created_at: '2026-12-01 08:30:00' },
-  { id: 8, full_name: 'Approvals Queue Supervisor', email: 'queue@leyeco.com', password: 'password', department: 'Administration', role: 'Approvals Queue', status: 'active', created_at: '2026-12-01 08:35:00' },
-  { id: 9, full_name: 'Clarissa Lim', email: 'bac@leyeco.com', password: 'password', department: 'BAC', role: 'BAC Secretary', status: 'active', created_at: '2026-12-01 08:40:00' },
-  { id: 10, full_name: 'Engr. Dennis Ramos', email: 'bacmember@leyeco.com', password: 'password', department: 'BAC', role: 'BAC Member', status: 'active', created_at: '2026-12-01 08:45:00' },
-  { id: 11, full_name: 'Lorna Mercado', email: 'purchaser@leyeco.com', password: 'password', department: 'Procurement', role: 'Purchaser', status: 'active', created_at: '2026-12-01 08:50:00' },
-  { id: 12, full_name: 'Ramonito Villanueva', email: 'warehouse@leyeco.com', password: 'password', department: 'Warehouse', role: 'Warehouse Head', status: 'active', created_at: '2026-12-01 08:55:00' },
-  { id: 13, full_name: 'Maria Santos', email: 'maria@leyeco.com', password: 'password', department: 'Finance', role: '', status: 'pending', created_at: '2026-12-07 09:00:00' }
+  { id: 1, full_name: 'System Administrator', email: 'admin@leyeco.com', password: 'password', department: 'Administration', gender: 'male', role: 'Admin', status: 'active', created_at: '2026-12-01 08:00:00' },
+  { id: 2, full_name: 'Juan Dela Cruz', email: 'juan@leyeco.com', password: 'password', department: 'Engineering', gender: 'male', role: 'Requestor', status: 'active', created_at: '2026-12-01 08:05:00' },
+  { id: 3, full_name: 'Engr. Roberto Mendoza', email: 'depthead@leyeco.com', password: 'password', department: 'Engineering', gender: 'male', role: 'Department Head', status: 'active', created_at: '2026-12-01 08:10:00' },
+  { id: 4, full_name: 'Ramonito Villanueva (Check)', email: 'warehousecheck@leyeco.com', password: 'password', department: 'Warehouse', gender: 'male', role: 'Warehouse Section Head', status: 'active', created_at: '2026-12-01 08:15:00' },
+  { id: 5, full_name: 'Elena Bautista', email: 'budget@leyeco.com', password: 'password', department: 'Finance', gender: 'female', role: 'Budget Officer', status: 'active', created_at: '2026-12-01 08:20:00' },
+  { id: 6, full_name: 'Atty. Marco Navarro', email: 'auditor@leyeco.com', password: 'password', department: 'Finance', gender: 'male', role: 'Auditor', status: 'active', created_at: '2026-12-01 08:25:00' },
+  { id: 7, full_name: 'Dir. Arturo Villanueva', email: 'gm@leyeco.com', password: 'password', department: 'Administration', gender: 'male', role: 'General Manager', status: 'active', created_at: '2026-12-01 08:30:00' },
+  { id: 8, full_name: 'Approvals Queue Supervisor', email: 'queue@leyeco.com', password: 'password', department: 'Administration', gender: 'female', role: 'Approvals Queue', status: 'active', created_at: '2026-12-01 08:35:00' },
+  { id: 9, full_name: 'Clarissa Lim', email: 'bac@leyeco.com', password: 'password', department: 'BAC', gender: 'female', role: 'BAC Secretary', status: 'active', created_at: '2026-12-01 08:40:00' },
+  { id: 10, full_name: 'Engr. Dennis Ramos', email: 'bacmember@leyeco.com', password: 'password', department: 'BAC', gender: 'male', role: 'BAC Member', status: 'active', created_at: '2026-12-01 08:45:00' },
+  { id: 11, full_name: 'Lorna Mercado', email: 'purchaser@leyeco.com', password: 'password', department: 'Procurement', gender: 'female', role: 'Purchaser', status: 'active', created_at: '2026-12-01 08:50:00' },
+  { id: 12, full_name: 'Ramonito Villanueva', email: 'warehouse@leyeco.com', password: 'password', department: 'Warehouse', gender: 'male', role: 'Warehouse Head', status: 'active', created_at: '2026-12-01 08:55:00' },
+  { id: 13, full_name: 'Maria Santos', email: 'maria@leyeco.com', password: 'password', department: 'Finance', gender: 'female', role: '', status: 'pending', created_at: '2026-12-07 09:00:00' }
 ];
 
 function getLocalAccountDirectory() {
@@ -42,8 +42,12 @@ function getLocalAccountDirectory() {
     const existing = new Set(parsed.map((a) => (a.email || '').toLowerCase()));
     let changed = false;
     DEFAULT_LOCAL_ACCOUNTS.forEach((def) => {
-      if (!existing.has(def.email.toLowerCase())) {
+      const hit = parsed.find((a) => (a.email || '').toLowerCase() === def.email.toLowerCase());
+      if (!hit) {
         parsed.push(def);
+        changed = true;
+      } else if (!hit.gender && def.gender) {
+        hit.gender = def.gender;
         changed = true;
       }
     });
@@ -590,7 +594,6 @@ const ADMIN_VIEW_META = {
 };
 
 const ADMIN_VIEWS = {
-  menu: adminMenuSection,
   approvals: pendingUsersView,
   'active-users': activeUsersView,
   requisitions: requisitionPipelineSection,
@@ -647,52 +650,31 @@ function renderAdminPipeline() {
 }
 
 function switchAdminView(viewKey) {
-  if (!ADMIN_VIEWS[viewKey]) return;
-  if (viewKey !== 'menu') {
-    lastAdminWorkspaceView = viewKey;
-  }
-  currentAdminView = viewKey;
+  const resolvedView = ADMIN_VIEWS[viewKey] ? viewKey : lastAdminWorkspaceView || 'approvals';
+  lastAdminWorkspaceView = resolvedView;
+  currentAdminView = resolvedView;
 
-  const meta = ADMIN_VIEW_META[viewKey] || ADMIN_VIEW_META.approvals;
+  const meta = ADMIN_VIEW_META[resolvedView] || ADMIN_VIEW_META.approvals;
   if (adminHeaderEyebrow) adminHeaderEyebrow.textContent = meta.eyebrow;
   if (adminHeaderTitle) adminHeaderTitle.textContent = meta.title;
   if (adminHeaderSub) adminHeaderSub.textContent = meta.sub;
 
-  if (adminBurgerBtn) {
-    const isMenuOpen = viewKey === 'menu';
-    adminBurgerBtn.classList.toggle('active', isMenuOpen);
-    adminBurgerBtn.setAttribute('aria-expanded', isMenuOpen ? 'true' : 'false');
-  }
-
-  const highlightedView = viewKey === 'menu' ? lastAdminWorkspaceView : viewKey;
   document.querySelectorAll('.menu-option-card[data-view]').forEach((card) => {
-    card.classList.toggle('active', card.dataset.view === highlightedView);
+    card.classList.toggle('active', card.dataset.view === resolvedView);
   });
 
   Object.entries(ADMIN_VIEWS).forEach(([key, section]) => {
-    section?.classList.toggle('hidden', key !== viewKey);
+    section?.classList.toggle('hidden', key !== resolvedView);
   });
 
-  if (viewKey === 'requisitions') {
+  if (resolvedView === 'requisitions') {
     renderAdminPipeline();
-  } else if (viewKey === 'sig-requests' || viewKey === 'sig-specimens' || viewKey === 'sig-history') {
+  } else if (resolvedView === 'sig-requests' || resolvedView === 'sig-specimens' || resolvedView === 'sig-history') {
     renderSignatureRegistry();
-  } else if (viewKey === 'menu') {
-    renderStats(allUsers);
-    renderAdminPipeline();
-    updateSignatureRegistryStats();
   } else {
     renderTables();
   }
 }
-
-adminBurgerBtn?.addEventListener('click', () => {
-  if (currentAdminView === 'menu') {
-    switchAdminView(lastAdminWorkspaceView || 'approvals');
-  } else {
-    switchAdminView('menu');
-  }
-});
 
 refreshAdminViewBtn?.addEventListener('click', async () => {
   await loadUsers();
@@ -708,10 +690,21 @@ document.addEventListener('click', (e) => {
   }
 });
 
+function applyAdminNotificationRoute(route) {
+  if (!route || !route.view) return;
+  if (ADMIN_VIEWS[route.view]) {
+    switchAdminView(route.view);
+  }
+}
+
+window.addEventListener('leyeco:navigate', (e) => applyAdminNotificationRoute(e.detail));
+
 loadUsers();
 updateSignatureRegistryStats();
 renderAdminPipeline();
 switchAdminView('approvals');
+const pendingAdminNav = window.LeyecoUserPopover?.consumePendingNavigation?.();
+if (pendingAdminNav) applyAdminNotificationRoute(pendingAdminNav);
 
 if (window.LeyecoRequisitionStore?.subscribeToStorage) {
   window.LeyecoRequisitionStore.subscribeToStorage(() => {

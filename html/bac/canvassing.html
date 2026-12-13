@@ -17,10 +17,7 @@
   <header class="topbar no-print">
     <div class="brand">
       <div class="brand-badge">LY</div>
-      <div>
-        <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">BAC Secretariat &amp; Committee — Canvassing &amp; AOC</div>
-      </div>
+      <div class="brand-title">LEYECO III</div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -28,67 +25,55 @@
 
   <div class="app-layout layout-single-col">
     <main class="main-content">
-      <!-- Persistent Top Page Header (☰ Menu burger button always visible across all views) -->
-      <div class="page-header no-print" id="bacPageHeader">
-        <div>
-          <span class="eyebrow" id="bacHeaderEyebrow">Phase 4 • Bids &amp; Awards Committee</span>
-          <h1 id="bacViewTitle">Pending for Canvassing</h1>
-          <p id="bacHeaderSub">Review General Manager-approved FM-PUR-05 requisitions ready for supplier quotation entry.</p>
+      <!-- Compact Workspace Toolbar (No hero header duplication above active card) -->
+      <div class="workspace-toolbar no-print" id="bacPageHeader">
+        <div class="burger-menu-wrap" id="burgerMenuWrap">
+          <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+
+          <div class="menu-dropdown-card" id="bacMenuSection" role="menu">
+            <div class="menu-hub-grid">
+              <button type="button" class="menu-option-card" data-view="pending">
+                <div class="menu-option-top">
+                  <strong>Pending for Canvassing</strong>
+                  <span class="pill-count" id="menuPendingCount">0</span>
+                </div>
+                <small>GM-approved FM-PUR-05 requisitions ready for supplier quotation entry or recanvass.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="builder">
+                <div class="menu-option-top">
+                  <strong>Suppliers &amp; Abstract of Canvass (AOC)</strong>
+                  <span class="pill-count" id="menuBuilderCount">0</span>
+                </div>
+                <small>Add multiple suppliers, build the Comparison Matrix, select winning bids, and submit for approval.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="approvals">
+                <div class="menu-option-top">
+                  <strong>AOC Approvals (BAC Committee)</strong>
+                  <span class="pill-count warn" id="menuApprovalsCount">0</span>
+                </div>
+                <small>Review submitted AOCs, place committee specimen e-signatures, or return for recanvass.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="approved">
+                <div class="menu-option-top">
+                  <strong>Approved AOC / Ready for PO</strong>
+                  <span class="pill-count success" id="menuApprovedCount">0</span>
+                </div>
+                <small>Completed AOC archive with winning bids and printable official Abstract of Canvass form.</small>
+              </button>
+            </div>
+
+            <div class="workflow-note">
+              <strong>BAC &amp; AOC Procedure</strong>
+              <small>1. Pending FM-PUR-05 &rarr; 2. Add Suppliers &amp; Build AOC Comparison Matrix &rarr; 3. Select Winners &amp; Submit &rarr; 4. Committee E-Signatures &rarr; 5. Ready for Procurement PO</small>
+            </div>
+          </div>
         </div>
-        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
       </div>
 
       <div id="bacBanner" class="alert-banner hidden no-print"></div>
-
-      <!-- DEDICATED BURGER MENU HUB (Shown alone when ☰ Menu is toggled open) -->
-      <section class="panel-card hidden no-print" id="bacMenuSection">
-        <div class="panel-head">
-          <div>
-            <span class="eyebrow">BAC Workspace Navigation</span>
-            <h2>BAC Canvassing &amp; AOC Menu</h2>
-            <span class="panel-hint">Select one workspace view below (strictly one active view rendered at a time)</span>
-          </div>
-        </div>
-
-        <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-view="pending">
-            <div class="menu-option-top">
-              <strong>Pending for Canvassing</strong>
-              <span class="pill-count" id="menuPendingCount">0</span>
-            </div>
-            <small>GM-approved FM-PUR-05 requisitions ready for supplier quotation entry or recanvass.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="builder">
-            <div class="menu-option-top">
-              <strong>Suppliers &amp; Abstract of Canvass (AOC)</strong>
-              <span class="pill-count" id="menuBuilderCount">0</span>
-            </div>
-            <small>Add multiple suppliers, build the Comparison Matrix, select winning bids, and submit for approval.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="approvals">
-            <div class="menu-option-top">
-              <strong>AOC Approvals (BAC Committee)</strong>
-              <span class="pill-count warn" id="menuApprovalsCount">0</span>
-            </div>
-            <small>Review submitted AOCs, place committee specimen e-signatures, or return for recanvass.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="approved">
-            <div class="menu-option-top">
-              <strong>Approved AOC / Ready for PO</strong>
-              <span class="pill-count success" id="menuApprovedCount">0</span>
-            </div>
-            <small>Completed AOC archive with winning bids and printable official Abstract of Canvass form.</small>
-          </button>
-        </div>
-
-        <div class="workflow-note">
-          <strong>BAC &amp; AOC Procedure</strong>
-          <small>1. Pending FM-PUR-05 &rarr; 2. Add Suppliers &amp; Build AOC Comparison Matrix &rarr; 3. Select Winners &amp; Submit &rarr; 4. Committee E-Signatures &rarr; 5. Ready for Procurement PO</small>
-        </div>
-      </section>
 
       <!-- VIEW 1 (DEFAULT): PENDING FOR CANVASSING -->
       <section class="panel-card no-print" id="bacPendingView">

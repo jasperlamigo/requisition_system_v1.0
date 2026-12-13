@@ -145,32 +145,21 @@
    * Single-View Swapping (`create`, `menu`, `pending`, `returned`, `approved`, `history`)
    * ----------------------------------------------------------------------- */
   function setActiveView(view) {
-    activeView = VIEW_META[view] ? view : 'create';
-    if (activeView !== 'menu') {
-      lastNonMenuView = activeView;
-    }
+    activeView = VIEW_META[view] && view !== 'menu' ? view : lastNonMenuView || 'create';
+    lastNonMenuView = activeView;
     const meta = VIEW_META[activeView];
 
     if (workspaceHeading) workspaceHeading.textContent = meta.heading;
     if (workspaceSubheading) workspaceSubheading.textContent = meta.subheading;
 
     const isCreate = activeView === 'create';
-    const isMenu = activeView === 'menu';
-    const isTracker = !isCreate && !isMenu;
+    const isTracker = !isCreate;
 
     createRequisitionSection?.classList.toggle('hidden', !isCreate);
-    menuHubSection?.classList.toggle('hidden', !isMenu);
     trackerSection?.classList.toggle('hidden', !isTracker);
 
-    if (openMenuBtn) {
-      openMenuBtn.classList.remove('hidden');
-      openMenuBtn.classList.toggle('active', isMenu);
-      openMenuBtn.setAttribute('aria-expanded', isMenu ? 'true' : 'false');
-    }
-
-    const highlightedView = isMenu ? lastNonMenuView : activeView;
     document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === highlightedView);
+      btn.classList.toggle('active', btn.dataset.view === activeView);
     });
 
     if (isCreate) {
@@ -182,14 +171,6 @@
 
     renderRequisitionsTable();
   }
-
-  openMenuBtn?.addEventListener('click', () => {
-    if (activeView === 'menu') {
-      setActiveView(lastNonMenuView || 'create');
-    } else {
-      setActiveView('menu');
-    }
-  });
 
   document.querySelectorAll('.menu-option-card[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => setActiveView(btn.dataset.view));
@@ -482,7 +463,21 @@
   reqSearch?.addEventListener('input', renderRequisitionsTable);
   window.addEventListener('resize', () => requestorSigPad?.resize());
 
+  function applyNotificationRoute(route) {
+    if (!route || !route.view) return;
+    setActiveView(route.view);
+    const ref = (route.ref || '').trim().toLowerCase();
+    if (ref) {
+      const hit = Store.getRequisitions().find((r) => (r.rf_control_no || '').toLowerCase() === ref);
+      if (hit) openFmModal(hit.id);
+    }
+  }
+
+  window.addEventListener('leyeco:navigate', (e) => applyNotificationRoute(e.detail));
+
   loadCurrentRequestorIdentity();
   recalculateTotals();
   setActiveView('create');
+  const pendingNav = window.LeyecoUserPopover?.consumePendingNavigation?.();
+  if (pendingNav) applyNotificationRoute(pendingNav);
 })();

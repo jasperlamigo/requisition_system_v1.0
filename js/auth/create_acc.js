@@ -52,7 +52,7 @@ function showMessage(text, isError = false) {
   authMessage.classList.remove("hidden");
 }
 
-function registerLocalAccount({ full_name, department, role = "", email, password }) {
+function registerLocalAccount({ full_name, department, gender = "male", role = "", email, password }) {
   const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || "[]");
   if (accounts.some((a) => (a.email || "").toLowerCase() === email.toLowerCase())) {
     return { ok: false, error: "An account with this email already exists." };
@@ -64,6 +64,7 @@ function registerLocalAccount({ full_name, department, role = "", email, passwor
     email,
     password,
     department,
+    gender: gender === "female" ? "female" : "male",
     role: role || "",
     status: "pending",
     created_at: nowStr,
@@ -97,14 +98,15 @@ if (createAccForm) {
 
     const name = document.getElementById("regName").value.trim();
     const department = document.getElementById("regDepartment").value;
+    const gender = document.getElementById("regGender")?.value || "";
     const roleEl = document.getElementById("regRole");
     const role = roleEl ? roleEl.value : "";
     const email = document.getElementById("regEmail").value.trim();
     const password = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("regConfirmPassword").value;
 
-    if (!department) {
-      showMessage("Please select your department.", true);
+    if (!department || !gender) {
+      showMessage("Please select your Department and Gender.", true);
       return;
     }
 
@@ -133,6 +135,7 @@ if (createAccForm) {
         body: JSON.stringify({
           full_name: name,
           department,
+          gender,
           role,
           email,
           password,
@@ -146,13 +149,13 @@ if (createAccForm) {
           showMessage(data.error || "Registration failed.", true);
           return;
         }
-        registerLocalAccount({ full_name: name, department, role, email, password });
+        registerLocalAccount({ full_name: name, department, gender, role, email, password });
         showMessage(data.message || pendingMsg);
         createAccForm.reset();
         return;
       }
 
-      const localResult = registerLocalAccount({ full_name: name, department, role, email, password });
+      const localResult = registerLocalAccount({ full_name: name, department, gender, role, email, password });
       if (!localResult.ok) {
         showMessage(localResult.error, true);
         return;
@@ -160,7 +163,7 @@ if (createAccForm) {
       showMessage(pendingMsg);
       createAccForm.reset();
     } catch (err) {
-      const localResult = registerLocalAccount({ full_name: name, department, role, email, password });
+      const localResult = registerLocalAccount({ full_name: name, department, gender, role, email, password });
       if (!localResult.ok) {
         showMessage(localResult.error, true);
         return;

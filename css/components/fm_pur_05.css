@@ -442,6 +442,7 @@
   .bg-orb,
   .topbar,
   .page-header,
+  .workspace-toolbar,
   .alert-banner,
   .fm-modal-toolbar,
   .fm-remarks-summary,
@@ -459,10 +460,10 @@
 
   body:has(.fm-modal-backdrop:not(.hidden) .fm-pur-05-sheet) > .req-layout,
   body:has(.sig-modal-backdrop:not(.hidden) .fm-pur-05-sheet) > .app-layout,
-  .req-layout:not(:has(.fm-pur-05-sheet)),
-  .app-layout:not(:has(.fm-pur-05-sheet)),
-  .view-section:not(:has(.fm-pur-05-sheet)),
-  .panel-card:not(:has(.fm-pur-05-sheet)) {
+  .req-layout:not(:has(.fm-pur-05-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .app-layout:not(:has(.fm-pur-05-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .view-section:not(:has(.fm-pur-05-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .panel-card:not(:has(.fm-pur-05-sheet, .aoc-print-sheet, .wh-print-paper)) {
     display: none !important;
   }
 

@@ -12,6 +12,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "admin@leyeco.com",
     password: "password",
     department: "Administration",
+    gender: "male",
     role: "Admin",
     status: "active",
     created_at: "2026-12-01 08:00:00",
@@ -22,6 +23,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "juan@leyeco.com",
     password: "password",
     department: "Engineering",
+    gender: "male",
     role: "Requestor",
     status: "active",
     created_at: "2026-12-01 08:05:00",
@@ -32,6 +34,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "depthead@leyeco.com",
     password: "password",
     department: "Engineering",
+    gender: "male",
     role: "Department Head",
     status: "active",
     created_at: "2026-12-01 08:10:00",
@@ -42,6 +45,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "warehousecheck@leyeco.com",
     password: "password",
     department: "Warehouse",
+    gender: "male",
     role: "Warehouse Section Head",
     status: "active",
     created_at: "2026-12-01 08:15:00",
@@ -52,6 +56,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "budget@leyeco.com",
     password: "password",
     department: "Finance",
+    gender: "female",
     role: "Budget Officer",
     status: "active",
     created_at: "2026-12-01 08:20:00",
@@ -62,6 +67,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "auditor@leyeco.com",
     password: "password",
     department: "Finance",
+    gender: "male",
     role: "Auditor",
     status: "active",
     created_at: "2026-12-01 08:25:00",
@@ -72,6 +78,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "gm@leyeco.com",
     password: "password",
     department: "Administration",
+    gender: "male",
     role: "General Manager",
     status: "active",
     created_at: "2026-12-01 08:30:00",
@@ -82,6 +89,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "queue@leyeco.com",
     password: "password",
     department: "Administration",
+    gender: "female",
     role: "Approvals Queue",
     status: "active",
     created_at: "2026-12-01 08:35:00",
@@ -92,6 +100,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "bac@leyeco.com",
     password: "password",
     department: "BAC",
+    gender: "female",
     role: "BAC Secretary",
     status: "active",
     created_at: "2026-12-01 08:40:00",
@@ -102,6 +111,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "bacmember@leyeco.com",
     password: "password",
     department: "BAC",
+    gender: "male",
     role: "BAC Member",
     status: "active",
     created_at: "2026-12-01 08:45:00",
@@ -112,6 +122,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "purchaser@leyeco.com",
     password: "password",
     department: "Procurement",
+    gender: "female",
     role: "Purchaser",
     status: "active",
     created_at: "2026-12-01 08:50:00",
@@ -122,6 +133,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "warehouse@leyeco.com",
     password: "password",
     department: "Warehouse",
+    gender: "male",
     role: "Warehouse Head",
     status: "active",
     created_at: "2026-12-01 08:55:00",
@@ -132,6 +144,7 @@ const DEFAULT_VIEW_ACCOUNTS = [
     email: "maria@leyeco.com",
     password: "password",
     department: "Finance",
+    gender: "female",
     role: "Budget Officer",
     status: "pending",
     created_at: "2026-12-07 09:00:00",
@@ -149,8 +162,12 @@ function getLocalAccounts() {
     const existingEmails = new Set(parsed.map((a) => (a.email || "").toLowerCase()));
     let changed = false;
     DEFAULT_VIEW_ACCOUNTS.forEach((def) => {
-      if (!existingEmails.has(def.email.toLowerCase())) {
+      const hit = parsed.find((a) => (a.email || "").toLowerCase() === def.email.toLowerCase());
+      if (!hit) {
         parsed.push(def);
+        changed = true;
+      } else if (!hit.gender && def.gender) {
+        hit.gender = def.gender;
         changed = true;
       }
     });
@@ -330,6 +347,7 @@ function tryLocalLogin(email, password) {
       full_name: match.full_name,
       email: match.email,
       department: match.department,
+      gender: match.gender || "male",
       role: match.role,
       status: match.status,
     },

@@ -374,13 +374,6 @@ body::before {
   background: #16a34a;
 }
 
-.menu-option-card.active {
-  border-color: rgba(56, 189, 248, 0.65);
-  box-shadow:
-    0 14px 28px -8px rgba(29, 78, 216, 0.26),
-    0 0 18px rgba(56, 189, 248, 0.24);
-}
-
 .panel-head h2 {
   margin: 0;
   font-size: 1.08rem;

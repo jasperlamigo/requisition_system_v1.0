@@ -54,6 +54,7 @@ const queueSearch = document.getElementById('queueSearch');
 const stageFilter = document.getElementById('stageFilter');
 const queueBanner = document.getElementById('queueBanner');
 const reviewCard = document.getElementById('reviewCard');
+const queueTableSection = document.getElementById('queueTableSection');
 const reviewMeta = document.getElementById('reviewMeta');
 const reviewItemsBody = document.getElementById('reviewItemsBody');
 const decisionComment = document.getElementById('decisionComment');
@@ -100,10 +101,14 @@ function showBanner(msg, isError = false) {
 }
 
 function updateStats() {
-    document.getElementById('statAwaiting').textContent = queueItems.length;
-    document.getElementById('pendingQueueCount').textContent = queueItems.length;
-    document.getElementById('statApproved').textContent = approvedCount;
-    document.getElementById('statDisapproved').textContent = disapprovedCount;
+    const statAwaiting = document.getElementById('statAwaiting');
+    const pendingCountEl = document.getElementById('pendingQueueCount');
+    const statApproved = document.getElementById('statApproved');
+    const statDisapproved = document.getElementById('statDisapproved');
+    if (statAwaiting) statAwaiting.textContent = queueItems.length;
+    if (pendingCountEl) pendingCountEl.textContent = queueItems.length;
+    if (statApproved) statApproved.textContent = approvedCount;
+    if (statDisapproved) statDisapproved.textContent = disapprovedCount;
 }
 
 function renderQueue() {
@@ -181,12 +186,14 @@ window.inspectRequisition = function (id) {
         })
         .join('');
 
+    queueTableSection?.classList.add('hidden');
     reviewCard.classList.remove('hidden');
     reviewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 
 closeReviewBtn?.addEventListener('click', () => {
     reviewCard.classList.add('hidden');
+    queueTableSection?.classList.remove('hidden');
     selectedReqId = null;
 });
 
@@ -202,6 +209,7 @@ approveBtn?.addEventListener('click', () => {
     queueItems.splice(idx, 1);
     approvedCount += 1;
     reviewCard.classList.add('hidden');
+    queueTableSection?.classList.remove('hidden');
     selectedReqId = null;
 
     showBanner(`UI Preview: ${current.controlNo} approved and routed to ${nextStage}.`);
@@ -224,32 +232,39 @@ disapproveBtn?.addEventListener('click', () => {
     queueItems.splice(idx, 1);
     disapprovedCount += 1;
     reviewCard.classList.add('hidden');
+    queueTableSection?.classList.remove('hidden');
     selectedReqId = null;
 
     showBanner(`UI Preview: ${current.controlNo} disapproved and returned to requestor with comment: "${comment}".`);
     renderQueue();
 });
 
-const queueMenuSection = document.getElementById('queueMenuSection');
-const queueActiveView = document.getElementById('queueActiveView');
-const openMenuBtn = document.getElementById('openMenuBtn');
-
-openMenuBtn?.addEventListener('click', () => {
-    queueActiveView?.classList.add('hidden');
-    queueMenuSection?.classList.remove('hidden');
-});
+function syncQueueMenuActive() {
+    const currentStage = stageFilter?.value || 'all';
+    document.querySelectorAll('.menu-option-card[data-stage]').forEach((btn) => {
+        btn.classList.toggle('active', (btn.dataset.stage || 'all') === currentStage);
+    });
+}
 
 document.querySelectorAll('.menu-option-card[data-stage]').forEach((btn) => {
     btn.addEventListener('click', () => {
-        const st = btn.dataset.stage || '';
-        stageFilter.value = st === 'all' ? '' : st;
-        queueMenuSection?.classList.add('hidden');
-        queueActiveView?.classList.remove('hidden');
+        const st = btn.dataset.stage || 'all';
+        if (stageFilter) {
+            stageFilter.value = st === 'all' ? '' : st;
+        }
+        reviewCard?.classList.add('hidden');
+        queueTableSection?.classList.remove('hidden');
+        selectedReqId = null;
+        syncQueueMenuActive();
         renderQueue();
     });
 });
 
 queueSearch?.addEventListener('input', renderQueue);
-stageFilter?.addEventListener('change', renderQueue);
+stageFilter?.addEventListener('change', () => {
+    syncQueueMenuActive();
+    renderQueue();
+});
 
+syncQueueMenuActive();
 renderQueue();

@@ -118,6 +118,9 @@
     bacChair: makeSampleSignatureSvg(
       'M20,70 C38,16 66,18 66,68 C82,38 112,34 134,58 C160,76 196,24 232,56 C262,74 288,36 312,48'
     ),
+    purchaser: makeSampleSignatureSvg(
+      'M20,66 C42,20 62,24 58,64 C74,40 100,36 118,56 C140,74 174,26 208,54 C236,70 272,38 306,50'
+    ),
   };
 
   const BAC_COMMITTEE_SLOTS = [
@@ -208,6 +211,7 @@
         role: 'Department Head',
         roleLabel: 'Section Head/ Div. Head/Department Head',
         department: 'Engineering',
+        gender: 'male',
         email: 'depthead@leyeco.com',
         specimenSignature: null, // Null initially so First-Login modal showcases on dept_head.html
         registeredAt: null,
@@ -219,6 +223,7 @@
         role: 'Warehouse Section Head',
         roleLabel: 'Warehouse Section Head',
         department: 'Warehouse',
+        gender: 'male',
         email: 'warehouse@leyeco.com',
         specimenSignature: SAMPLE_SIGS.warehouse,
         registeredAt: 'Nov 14, 2026, 09:45 AM',
@@ -230,6 +235,7 @@
         role: 'Budget Officer',
         roleLabel: 'Acctg. Div. Supervisor/Budget Officer',
         department: 'Finance',
+        gender: 'female',
         email: 'budget@leyeco.com',
         specimenSignature: SAMPLE_SIGS.budgetOfficer,
         registeredAt: 'Nov 15, 2026, 09:10 AM',
@@ -241,6 +247,7 @@
         role: 'Auditor',
         roleLabel: 'Internal Auditor',
         department: 'Finance / Internal Audit',
+        gender: 'male',
         email: 'auditor@leyeco.com',
         specimenSignature: SAMPLE_SIGS.auditor,
         registeredAt: 'Nov 16, 2026, 02:20 PM',
@@ -252,6 +259,7 @@
         role: 'General Manager',
         roleLabel: 'General Manager',
         department: 'Administration',
+        gender: 'male',
         email: 'gm@leyeco.com',
         specimenSignature: SAMPLE_SIGS.gm,
         registeredAt: 'Nov 14, 2026, 08:30 AM',
@@ -263,6 +271,7 @@
         role: 'BAC Secretary',
         roleLabel: 'BAC Secretary / TWG',
         department: 'BAC',
+        gender: 'female',
         email: 'bac@leyeco.com',
         specimenSignature: SAMPLE_SIGS.bacSec,
         registeredAt: 'Nov 14, 2026, 08:40 AM',
@@ -274,6 +283,7 @@
         role: 'BAC Member',
         roleLabel: 'BAC Committee Member 1',
         department: 'BAC',
+        gender: 'male',
         email: 'bacmember@leyeco.com',
         specimenSignature: SAMPLE_SIGS.bacMem1,
         registeredAt: 'Nov 14, 2026, 08:45 AM',
@@ -285,6 +295,7 @@
         role: 'BAC Member 2',
         roleLabel: 'BAC Committee Member 2',
         department: 'BAC',
+        gender: 'male',
         email: 'bacmember2@leyeco.com',
         specimenSignature: SAMPLE_SIGS.bacMem2,
         registeredAt: 'Nov 14, 2026, 08:50 AM',
@@ -296,9 +307,34 @@
         role: 'BAC Chairperson',
         roleLabel: 'BAC Chairperson',
         department: 'BAC',
+        gender: 'female',
         email: 'bacchair@leyeco.com',
         specimenSignature: SAMPLE_SIGS.bacChair,
         registeredAt: 'Nov 14, 2026, 08:55 AM',
+        simulateFirstLogin: false,
+      },
+      Purchaser: {
+        key: 'Purchaser',
+        fullName: 'Lorna Mercado',
+        role: 'Purchaser',
+        roleLabel: 'Procurement Officer',
+        department: 'Procurement',
+        gender: 'female',
+        email: 'purchaser@leyeco.com',
+        specimenSignature: SAMPLE_SIGS.purchaser,
+        registeredAt: 'Nov 14, 2026, 08:58 AM',
+        simulateFirstLogin: false,
+      },
+      'Warehouse Head': {
+        key: 'Warehouse Head',
+        fullName: 'Ramonito Villanueva',
+        role: 'Warehouse Head',
+        roleLabel: 'Warehouse Head',
+        department: 'Warehouse',
+        gender: 'male',
+        email: 'warehouse@leyeco.com',
+        specimenSignature: SAMPLE_SIGS.warehouse,
+        registeredAt: 'Nov 14, 2026, 09:00 AM',
         simulateFirstLogin: false,
       },
     };
@@ -879,6 +915,9 @@
       if (!stored[k]) {
         stored[k] = defaults[k];
         changed = true;
+      } else if (!stored[k].gender && defaults[k].gender) {
+        stored[k].gender = defaults[k].gender;
+        changed = true;
       }
     });
     if (changed) writeJson(STORAGE_KEYS.USERS_SIGNATURES, stored);
@@ -902,16 +941,25 @@
       writeJson(STORAGE_KEYS.USERS_SIGNATURES, profiles);
     }
 
+    const baseProfile = Object.assign({}, profiles[roleKey]);
     try {
       const current = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
-      if (current && current.role === roleKey && current.full_name && !profiles[roleKey].nameOverridden) {
-        profiles[roleKey].fullName = current.full_name;
+      if (current && current.role === roleKey) {
+        if (current.full_name && !baseProfile.nameOverridden) {
+          baseProfile.fullName = current.full_name;
+        }
+        if (current.gender === 'female' || current.gender === 'male') {
+          baseProfile.gender = current.gender;
+        }
+        if (current.email) {
+          baseProfile.email = current.email;
+        }
       }
     } catch (e) {
       // ignore
     }
 
-    return profiles[roleKey];
+    return baseProfile;
   }
 
   function saveProfile(roleKey, updates) {
@@ -1329,11 +1377,55 @@
         id: 9006,
         targetRole: 'Warehouse Head',
         title: 'Incoming Delivery: PO-2026-001',
-        message: 'PO-2026-001 issued to Eastern Visayas Office Mart (Finance billing supplies).',
+        message: 'PO-2026-001 issued to Eastern Visayas Office Mart (Finance billing supplies). Ready for Log Deliveries.',
         type: 'delivery',
         ref: 'PO-2026-001',
         timestamp: 'Dec 06, 2026, 04:00 PM',
         read: false,
+      },
+      {
+        id: 9007,
+        targetRole: 'Warehouse Head',
+        title: 'Delivery Completed: PO-2025-089',
+        message: 'PO-2025-089 (RF-2025-089) was verified against PO and moved to Completed Archive.',
+        type: 'delivery',
+        ref: 'PO-2025-089',
+        timestamp: 'Nov 28, 2026, 03:20 PM',
+        read: true,
+        readAt: 'Nov 28, 2026, 03:25 PM',
+      },
+      {
+        id: 9008,
+        targetRole: 'Purchaser',
+        title: 'PO Issued: PO-2026-001',
+        message: 'PO-2026-001 (RF-2026-000) generated for Eastern Visayas Office Mart and forwarded to Warehouse.',
+        type: 'delivery',
+        ref: 'PO-2026-001',
+        timestamp: 'Dec 06, 2026, 04:00 PM',
+        read: true,
+        readAt: 'Dec 06, 2026, 04:05 PM',
+      },
+      {
+        id: 9009,
+        targetRole: 'BAC Secretary',
+        title: 'AOC Finalized: RF-2026-007',
+        message: 'All 4/4 BAC committee signatures completed on RF-2026-007. Ready for Procurement PO.',
+        type: 'aoc',
+        ref: 'RF-2026-007',
+        timestamp: 'Dec 06, 2026, 02:15 PM',
+        read: true,
+        readAt: 'Dec 06, 2026, 02:20 PM',
+      },
+      {
+        id: 9010,
+        targetRole: 'Requestor',
+        title: 'RF-2026-006 Ready for BAC',
+        message: 'Your requisition RF-2026-006 received General Manager final approval signature.',
+        type: 'signature',
+        ref: 'RF-2026-006',
+        timestamp: 'Dec 03, 2026, 11:10 AM',
+        read: true,
+        readAt: 'Dec 03, 2026, 11:30 AM',
       },
     ];
   }
@@ -1356,18 +1448,21 @@
     return entry;
   }
 
+  function matchesRoleFilter(notification, roleFilter) {
+    if (!roleFilter) return true;
+    const norm = String(roleFilter).toLowerCase();
+    const t = String(notification.targetRole || 'All').toLowerCase();
+    if (t === 'all') return true;
+    if (t === norm) return true;
+    if (norm.includes('bac') && t.includes('bac')) return true;
+    if (norm === 'warehouse section head' && t === 'warehouse section head') return true;
+    if (norm === 'warehouse head' && t === 'warehouse head') return true;
+    return false;
+  }
+
   function getNotifications(roleFilter = null) {
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
-    if (!roleFilter) return list;
-    const norm = String(roleFilter).toLowerCase();
-    return list.filter((n) => {
-      const t = String(n.targetRole || 'All').toLowerCase();
-      if (t === 'all') return true;
-      if (t === norm) return true;
-      if (norm.includes('bac') && t.includes('bac')) return true;
-      if (norm.includes('warehouse') && t.includes('warehouse')) return true;
-      return false;
-    });
+    return list.filter((n) => matchesRoleFilter(n, roleFilter));
   }
 
   function markNotificationRead(id) {
@@ -1375,6 +1470,7 @@
     const hit = list.find((n) => Number(n.id) === Number(id));
     if (hit) {
       hit.read = true;
+      if (!hit.readAt) hit.readAt = formatNow();
       writeJson(STORAGE_KEYS.NOTIFICATIONS, list);
     }
     return list;
@@ -1382,24 +1478,25 @@
 
   function markAllNotificationsRead(roleFilter = null) {
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
-    const norm = roleFilter ? String(roleFilter).toLowerCase() : null;
+    const nowText = formatNow();
     list.forEach((n) => {
-      if (!norm) {
+      if (matchesRoleFilter(n, roleFilter) && !n.read) {
         n.read = true;
-        return;
-      }
-      const t = String(n.targetRole || 'All').toLowerCase();
-      if (
-        t === 'all' ||
-        t === norm ||
-        (norm.includes('bac') && t.includes('bac')) ||
-        (norm.includes('warehouse') && t.includes('warehouse'))
-      ) {
-        n.read = true;
+        n.readAt = nowText;
       }
     });
     writeJson(STORAGE_KEYS.NOTIFICATIONS, list);
     return list;
+  }
+
+  function clearReadNotifications(roleFilter = null) {
+    const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
+    const filtered = list.filter((n) => {
+      if (!n.read) return true;
+      return !matchesRoleFilter(n, roleFilter);
+    });
+    writeJson(STORAGE_KEYS.NOTIFICATIONS, filtered);
+    return filtered;
   }
 
   /* --------------------------------------------------------------------------
@@ -1938,7 +2035,9 @@
         reqNo: 'RF-2026-007',
         poNo: '',
         supplier: 'Visayas Tech Solutions Inc.',
+        supplierContact: 'Palo, Leyte • (053) 323-9001',
         terms: '14 days delivery • Net 15',
+        deliveryPlace: 'LEYECO III Central Warehouse, Tunga, Leyte',
         department: 'IT',
         purpose: 'Field metering tablets & portable thermal printer kit',
         status: 'Ready for PO',
@@ -1952,7 +2051,9 @@
         reqNo: 'RF-2026-000',
         poNo: 'PO-2026-001',
         supplier: 'Eastern Visayas Office Mart',
+        supplierContact: 'Justice Romualdez St., Tacloban City • (053) 321-7710',
         terms: '7 days delivery • Check',
+        deliveryPlace: 'LEYECO III Central Warehouse, Tunga, Leyte',
         department: 'Finance',
         purpose: 'Billing office thermal receipt rolls and toner backup',
         status: 'PO Issued',
@@ -1960,29 +2061,69 @@
           { desc: 'Thermal Billing Roll 80mm', unit: 'box', qty: 10, unitPrice: 820 },
           { desc: 'Laser Toner Cartridge TN-2380', unit: 'pc', qty: 2, unitPrice: 3250 },
         ],
+        preparedByName: 'Lorna Mercado',
+        preparedBySignature: SAMPLE_SIGS.purchaser,
+        approvedByName: 'Dir. Arturo Villanueva',
+        approvedBySignature: SAMPLE_SIGS.gm,
         createdAt: 'Dec 05, 2026, 10:00 AM',
         issuedAt: 'Dec 06, 2026, 04:00 PM',
       },
     ];
   }
 
+  function normalizePoRecord(po) {
+    if (!po) return po;
+    const purchaserProf = getProfile('Purchaser');
+    const gmProf = getProfile('General Manager');
+    if (!po.deliveryPlace) po.deliveryPlace = 'LEYECO III Central Warehouse, Tunga, Leyte';
+    if (!po.supplierContact) {
+      const aocs = readJson(STORAGE_KEYS.AOCS, defaultAocs);
+      const hitAoc = aocs.find((a) => a.reqNo === po.reqNo);
+      const hitSup = hitAoc?.suppliers?.find(
+        (s) => (s.name || '').trim().toLowerCase() === (po.supplier || '').trim().toLowerCase()
+      );
+      po.supplierContact = hitSup?.contact || 'Verified LEYECO Vendor on file';
+    }
+    if (po.poNo) {
+      if (!po.preparedByName) po.preparedByName = purchaserProf?.fullName || 'Lorna Mercado';
+      if (!po.preparedBySignature) po.preparedBySignature = purchaserProf?.specimenSignature || SAMPLE_SIGS.purchaser;
+      if (!po.approvedByName) po.approvedByName = gmProf?.fullName || 'Dir. Arturo Villanueva';
+      if (!po.approvedBySignature) po.approvedBySignature = gmProf?.specimenSignature || SAMPLE_SIGS.gm;
+    }
+    return po;
+  }
+
   function getPurchaseOrders() {
-    return readJson(STORAGE_KEYS.PURCHASE_ORDERS, defaultPurchaseOrders);
+    return readJson(STORAGE_KEYS.PURCHASE_ORDERS, defaultPurchaseOrders).map(normalizePoRecord);
   }
 
   function savePurchaseOrders(list) {
     writeJson(STORAGE_KEYS.PURCHASE_ORDERS, list);
   }
 
-  function generatePurchaseOrder(poAwardId) {
+  function generatePurchaseOrder(poAwardId, customDetails = {}) {
     const pos = getPurchaseOrders();
     const item = pos.find((p) => Number(p.id) === Number(poAwardId));
     if (!item) return null;
+
+    if (customDetails.supplierContact) item.supplierContact = customDetails.supplierContact.trim();
+    if (customDetails.terms) item.terms = customDetails.terms.trim();
+    if (customDetails.deliveryPlace) item.deliveryPlace = customDetails.deliveryPlace.trim();
 
     if (!item.poNo) {
       const issuedCount = pos.filter((p) => p.poNo).length + 1;
       item.poNo = `PO-2026-${String(issuedCount).padStart(3, '0')}`;
     }
+
+    const purchaserProf = getProfile('Purchaser');
+    const gmProf = getProfile('General Manager');
+
+    item.preparedByName = customDetails.preparedByName || purchaserProf?.fullName || 'Lorna Mercado';
+    item.preparedBySignature =
+      customDetails.preparedBySignature || purchaserProf?.specimenSignature || SAMPLE_SIGS.purchaser;
+    item.approvedByName = gmProf?.fullName || 'Dir. Arturo Villanueva';
+    item.approvedBySignature = gmProf?.specimenSignature || SAMPLE_SIGS.gm;
+
     item.status = 'PO Issued';
     item.issuedAt = formatNow();
     savePurchaseOrders(pos);
@@ -2008,7 +2149,7 @@
       type: 'info',
       ref: item.poNo,
     });
-    return item;
+    return normalizePoRecord(item);
   }
 
   function defaultArchiveRecords() {
@@ -2018,10 +2159,20 @@
         reqNo: 'RF-2025-089',
         poNo: 'PO-2025-089',
         department: 'Finance',
+        requestor: 'Ana Mae Cruz',
+        purpose: 'Annual official receipt booklets & teller ribbon stock replenishment',
         supplier: 'Eastern Visayas Office Mart',
+        supplierContact: 'Justice Romualdez St., Tacloban City',
+        terms: '7 days delivery • Check',
         completedDate: 'Nov 28, 2026',
         amount: 9450,
         remarks: 'Complete delivery verified DR #3904.',
+        warehouseByName: 'Ramonito Villanueva',
+        warehouseBySignature: SAMPLE_SIGS.warehouse,
+        receivedItems: [
+          { desc: 'Official Thermal Receipt Roll 80mm', orderedQty: 10, receivedQty: 10, unit: 'box', unitPrice: 720, verified: true },
+          { desc: 'Teller Printer Ribbon FX-2190', orderedQty: 5, receivedQty: 5, unit: 'pc', unitPrice: 450, verified: true },
+        ],
         status: 'Completed & Archived',
       },
       {
@@ -2029,27 +2180,54 @@
         reqNo: 'RF-2025-092',
         poNo: 'PO-2025-092',
         department: 'Engineering',
+        requestor: 'Engr. Carlo Reyes',
+        purpose: 'Feeder 1 Guy Anchor & Pole Bracket replacement hardware',
         supplier: 'Leyte Power Supply Co.',
+        supplierContact: 'Real St., Tacloban City • (053) 321-4410',
+        terms: '15 days delivery • Net 30',
         completedDate: 'Dec 01, 2026',
         amount: 46800,
         remarks: 'Delivered & inspected with zero variance.',
+        warehouseByName: 'Ramonito Villanueva',
+        warehouseBySignature: SAMPLE_SIGS.warehouse,
+        receivedItems: [
+          { desc: 'Galvanized Guy Anchor Rod 5/8"', orderedQty: 30, receivedQty: 30, unit: 'pc', unitPrice: 960, verified: true },
+          { desc: 'Pole Mount Crossarm Bracket', orderedQty: 20, receivedQty: 20, unit: 'pc', unitPrice: 900, verified: true },
+        ],
         status: 'Completed & Archived',
       },
     ];
   }
 
+  function normalizeArchiveRecord(rec) {
+    if (!rec) return rec;
+    const whProf = getProfile('Warehouse Head');
+    if (!rec.warehouseByName) rec.warehouseByName = whProf?.fullName || 'Ramonito Villanueva';
+    if (!rec.warehouseBySignature) rec.warehouseBySignature = whProf?.specimenSignature || SAMPLE_SIGS.warehouse;
+    if (!rec.receivedItems || !rec.receivedItems.length) {
+      rec.receivedItems = [
+        { desc: 'Verified PO Line Items', orderedQty: 1, receivedQty: 1, unit: 'lot', unitPrice: Number(rec.amount || 0), verified: true },
+      ];
+    }
+    return rec;
+  }
+
   function getArchiveRecords() {
-    return readJson(STORAGE_KEYS.ARCHIVE, defaultArchiveRecords);
+    return readJson(STORAGE_KEYS.ARCHIVE, defaultArchiveRecords).map(normalizeArchiveRecord);
   }
 
   function saveArchiveRecords(list) {
     writeJson(STORAGE_KEYS.ARCHIVE, list);
   }
 
-  function completeDeliveryAndArchive({ poId, receivedItems, remarks }) {
+  function completeDeliveryAndArchive({ poId, receivedItems, remarks, receivedBy }) {
     const pos = getPurchaseOrders();
     const item = pos.find((p) => Number(p.id) === Number(poId));
     if (!item) return null;
+
+    const whProf = getProfile('Warehouse Head');
+    const receiverName = receivedBy || whProf?.fullName || 'Ramonito Villanueva';
+    const receiverSig = whProf?.specimenSignature || SAMPLE_SIGS.warehouse;
 
     item.status = 'Completed & Archived';
     item.completedDate = formatDateOnly();
@@ -2063,18 +2241,24 @@
     );
 
     const archive = getArchiveRecords();
-    const record = {
+    const record = normalizeArchiveRecord({
       id: Date.now(),
       reqNo: item.reqNo,
       poNo: item.poNo || item.reqNo,
       department: item.department,
+      requestor: item.requestor || 'Staff Requestor',
+      purpose: item.purpose || '',
       supplier: item.supplier,
+      supplierContact: item.supplierContact || 'Verified LEYECO Vendor',
+      terms: item.terms || 'Net 30',
       completedDate: formatDateOnly(),
       amount,
       remarks: item.receivingRemarks,
+      warehouseByName: receiverName,
+      warehouseBySignature: receiverSig,
       receivedItems: item.receivedItems,
       status: 'Completed & Archived',
-    };
+    });
     archive.unshift(record);
     saveArchiveRecords(archive);
 
@@ -2083,6 +2267,10 @@
     if (hitReq) {
       hitReq.status = 'Completed';
       hitReq.current_stage = 'Completed & Archived';
+      if (record.requestor === 'Staff Requestor' && hitReq.requestor) {
+        record.requestor = hitReq.requestor;
+        saveArchiveRecords(archive);
+      }
       saveRequisitions(reqs);
     }
 
@@ -2242,6 +2430,7 @@
     addNotification,
     markNotificationRead,
     markAllNotificationsRead,
+    clearReadNotifications,
     getAocs,
     saveAocs,
     ensureAocForReq,

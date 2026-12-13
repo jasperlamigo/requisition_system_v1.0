@@ -14,10 +14,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">LY</div>
-      <div>
-        <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">Internal Approval Queue</div>
-      </div>
+      <div class="brand-title">LEYECO III</div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -25,120 +22,85 @@
 
   <div class="app-layout layout-single-col">
     <main class="main-content">
-      <!-- DEDICATED MENU VIEW -->
-      <section class="panel-card hidden" id="queueMenuSection">
-        <div class="panel-head">
-          <div>
-            <span class="eyebrow">Approval Chain</span>
-            <h2>Approvals Queue Menu</h2>
-            <span class="panel-hint">Select a stage filter to inspect pending requisitions</span>
+      <div class="workspace-toolbar no-print">
+        <div class="burger-menu-wrap" id="burgerMenuWrap">
+          <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+
+          <div class="menu-dropdown-card" id="queueMenuSection" role="menu">
+            <div class="menu-hub-grid">
+              <button type="button" class="menu-option-card active" data-stage="all">
+                <div class="menu-option-top">
+                  <strong>All Pending Approvals</strong>
+                  <span class="pill-count" id="pendingQueueCount">0</span>
+                </div>
+                <small>View all requisitions across every internal approval stage.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-stage="Department Head">
+                <div class="menu-option-top">
+                  <strong>Dept / Section Head</strong>
+                  <span class="menu-badge">Stage 1</span>
+                </div>
+                <small>Filter queue to Department Head endorsements.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-stage="Budget Officer">
+                <div class="menu-option-top">
+                  <strong>Budget Officer</strong>
+                  <span class="menu-badge">Stage 2</span>
+                </div>
+                <small>Filter queue to Budget Officer reviews.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-stage="Auditor">
+                <div class="menu-option-top">
+                  <strong>Auditor Review</strong>
+                  <span class="menu-badge">Stage 3</span>
+                </div>
+                <small>Filter queue to Internal Auditor clearances.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-stage="General Manager">
+                <div class="menu-option-top">
+                  <strong>General Manager (Final)</strong>
+                  <span class="menu-badge">Stage 4</span>
+                </div>
+                <small>Filter queue to final General Manager approvals.</small>
+              </button>
+            </div>
+
+            <div class="chain-note">
+              <strong>Workflow Rule</strong>
+              <p>Approve forwards the request to the next signatory. Disapprove returns it to the requestor with a comment.</p>
+            </div>
           </div>
-        </div>
-
-        <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-stage="all">
-            <div class="menu-option-top">
-              <strong>All Pending Approvals</strong>
-              <span class="pill-count" id="pendingQueueCount">0</span>
-            </div>
-            <small>View all requisitions across every internal approval stage.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-stage="Department Head">
-            <div class="menu-option-top">
-              <strong>Dept / Section Head</strong>
-              <span class="menu-badge">Stage 1</span>
-            </div>
-            <small>Filter queue to Department Head endorsements.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-stage="Budget Officer">
-            <div class="menu-option-top">
-              <strong>Budget Officer</strong>
-              <span class="menu-badge">Stage 2</span>
-            </div>
-            <small>Filter queue to Budget Officer reviews.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-stage="Auditor">
-            <div class="menu-option-top">
-              <strong>Auditor Review</strong>
-              <span class="menu-badge">Stage 3</span>
-            </div>
-            <small>Filter queue to Internal Auditor clearances.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-stage="General Manager">
-            <div class="menu-option-top">
-              <strong>General Manager (Final)</strong>
-              <span class="menu-badge">Stage 4</span>
-            </div>
-            <small>Filter queue to final General Manager approvals.</small>
-          </button>
-        </div>
-
-        <div class="chain-note">
-          <strong>Workflow Rule</strong>
-          <p>Approve forwards the request to the next signatory. Disapprove returns it to the requestor with a comment.</p>
-        </div>
-      </section>
-
-      <!-- ACTIVE QUEUE VIEW -->
-      <div id="queueActiveView" class="view-section">
-      <div class="page-header">
-        <div>
-          <span class="eyebrow">Internal Approval Chain</span>
-          <h1>Pending Approvals Queue</h1>
-          <p>Review requisitions, inspect requested items, and approve or return with remarks.</p>
-        </div>
-        <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
-          <select id="stageFilter" class="filter-select">
-            <option value="">All Approval Stages</option>
-            <option value="Department Head">Department Head</option>
-            <option value="Budget Officer">Budget Officer</option>
-            <option value="Auditor">Auditor</option>
-            <option value="General Manager">General Manager</option>
-          </select>
-          <button type="button" id="openMenuBtn" class="ghost-3d-btn">&#9776; Menu</button>
         </div>
       </div>
 
       <div id="queueBanner" class="alert-banner hidden"></div>
 
-      <!-- Summary Strip -->
-      <section class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Awaiting My Action</span>
-          <strong class="stat-value" id="statAwaiting">0</strong>
-          <small>Requires signature / review</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Approved Today</span>
-          <strong class="stat-value" id="statApproved">0</strong>
-          <small>Forwarded to next stage</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Disapproved / Returned</span>
-          <strong class="stat-value" id="statDisapproved">0</strong>
-          <small>Sent back with comment</small>
-        </div>
-      </section>
-
-      <!-- Search Bar -->
-      <section class="toolbar">
-        <input
-          type="text"
-          id="queueSearch"
-          class="search-input"
-          placeholder="Search control no., requestor, department, or purpose..."
-        />
-      </section>
-
       <!-- Pending Approvals Table Card -->
-      <section class="panel-card">
+      <section class="panel-card" id="queueTableSection">
         <div class="panel-head">
-          <h2>Requisitions for Review</h2>
-          <span class="panel-hint">Click Inspect to view items before approving or disapproving</span>
+          <div>
+            <h2>Requisitions for Review</h2>
+            <span class="panel-hint">Click Inspect to view items before approving or disapproving</span>
+          </div>
+          <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+            <input
+              type="text"
+              id="queueSearch"
+              class="mini-search"
+              placeholder="Search control no., requestor, department, or purpose..."
+            />
+            <select id="stageFilter" class="filter-select" aria-label="Filter stage">
+              <option value="">All Approval Stages</option>
+              <option value="Department Head">Department Head</option>
+              <option value="Budget Officer">Budget Officer</option>
+              <option value="Auditor">Auditor</option>
+              <option value="General Manager">General Manager</option>
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -199,10 +161,10 @@
           <button type="button" id="approveBtn" class="primary-3d-btn">Approve &amp; Forward</button>
         </div>
       </section>
-      </div>
     </main>
   </div>
 
+  <script src="../../js/shared/requisition_store.js"></script>
   <script src="../../js/components/user_popover.js"></script>
   <script src="../../js/approvals/queue.js"></script>
 </body>

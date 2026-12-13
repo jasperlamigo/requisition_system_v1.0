@@ -16,10 +16,7 @@
   <header class="topbar no-print">
     <div class="brand">
       <div class="brand-badge">LY</div>
-      <div>
-        <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">Procurement Hub &amp; Purchase Orders</div>
-      </div>
+      <div class="brand-title">LEYECO III</div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -27,98 +24,180 @@
 
   <div class="app-layout layout-single-col">
     <main class="main-content">
-      <!-- Persistent Header (Burger Menu button stays visible across all views) -->
-      <div class="page-header no-print" id="poPageHeader">
-        <div>
-          <span class="eyebrow" id="poHeaderEyebrow">Phase 5 • Procurement</span>
-          <h1 id="poViewTitle">Purchase Order (PO) Hub</h1>
-          <p id="poHeaderSub">Generate official Purchase Orders per winning supplier from finalized Abstracts of Canvass.</p>
+      <!-- Compact Workspace Toolbar (No hero header duplication above active card) -->
+      <div class="workspace-toolbar no-print" id="poPageHeader">
+        <div class="burger-menu-wrap" id="burgerMenuWrap">
+          <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+
+          <div class="menu-dropdown-card" id="poMenuSection" role="menu">
+            <div class="menu-hub-grid">
+              <button type="button" class="menu-option-card" data-view="ready">
+                <div class="menu-option-top">
+                  <strong>Ready for PO Queue</strong>
+                  <span class="pill-count warn" id="menuPendingPoCount">0</span>
+                </div>
+                <small>Finalized and committee-signed BAC AOC supplier awards ready for Purchase Order issuance.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="generator">
+                <div class="menu-option-top">
+                  <strong>Generate Purchase Order (PO)</strong>
+                  <span class="pill-count" id="menuGenPoCount">0</span>
+                </div>
+                <small>Create an official Purchase Order per winning supplier with live e-signatures and direct print.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="history">
+                <div class="menu-option-top">
+                  <strong>Issued PO History</strong>
+                  <span class="pill-count success" id="menuIssuedPoCount">0</span>
+                </div>
+                <small>Track generated Purchase Orders forwarded to Warehouse Receiving and reprint anytime.</small>
+              </button>
+            </div>
+
+            <div class="workflow-note">
+              <strong>Procurement Procedure</strong>
+              <small>1. Review Ready for PO Queue &rarr; 2. Verify Supplier Details &amp; Itemized Prices &rarr; 3. Issue PO with Live E-Signatures &rarr; 4. Forward to Warehouse</small>
+            </div>
+          </div>
         </div>
-        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
       </div>
 
       <div id="poBanner" class="alert-banner hidden no-print"></div>
 
-      <!-- DEDICATED PROCUREMENT MENU VIEW -->
-      <section class="panel-card hidden no-print" id="poMenuSection">
+      <!-- VIEW 1 (DEFAULT): READY FOR PO QUEUE -->
+      <section class="panel-card no-print" id="poReadyView">
         <div class="panel-head">
           <div>
-            <span class="eyebrow">Procurement Workspace</span>
-            <h2>Procurement Hub Menu</h2>
-            <span class="panel-hint">Select one workspace panel below (displays one single view at a time)</span>
+            <h2>Finalized AOCs Ready for Purchase Order</h2>
+            <span class="panel-hint">Winning supplier awards approved and signed by the BAC Committee</span>
           </div>
-        </div>
-
-        <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-filter="pending">
-            <div class="menu-option-top">
-              <strong>For PO Generation</strong>
-              <span class="pill-count warn" id="menuPendingPoCount">0</span>
-            </div>
-            <small>Generate official Purchase Orders per winning supplier for finalized AOCs.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-filter="generated">
-            <div class="menu-option-top">
-              <strong>Issued Purchase Orders</strong>
-              <span class="pill-count success" id="menuIssuedPoCount">0</span>
-            </div>
-            <small>View, inspect, email, or print issued Purchase Orders.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-filter="all">
-            <div class="menu-option-top">
-              <strong>All Finalized AOCs &amp; POs</strong>
-              <span class="pill-count" id="readyPoCount">0</span>
-            </div>
-            <small>View all winning supplier awards and issued POs across departments.</small>
-          </button>
-        </div>
-
-        <div class="workflow-note">
-          <strong>PO Procedure</strong>
-          <small>1. Select finalized AOC award &rarr; 2. Generate PO per winning supplier &rarr; 3. Print / Email PO &rarr; 4. Forward to Warehouse Receiving</small>
-        </div>
-      </section>
-
-      <!-- VIEW 1: FINALIZED AOC / PO QUEUE TABLE -->
-      <section class="panel-card no-print" id="poQueueSection">
-        <div class="panel-head">
-          <div>
-            <h2 id="poQueueTitle">Finalized AOC &amp; Supplier Awards</h2>
-            <span class="panel-hint">Each winning supplier receives a separate official Purchase Order</span>
-          </div>
-          <input type="text" id="poSearch" class="mini-search" placeholder="Search Control No., PO No., supplier, or dept..." />
+          <input type="text" id="poReadySearch" class="mini-search" placeholder="Search Control No., Supplier, or Department..." />
         </div>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Control / PO No.</th>
-                <th>Winning Supplier</th>
+                <th>Reference RF</th>
+                <th>Winning Supplier &amp; Terms</th>
                 <th>Department &amp; Purpose</th>
                 <th>Awarded Total</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody id="poQueueBody"></tbody>
+            <tbody id="poReadyBody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- VIEW 2: PRINTABLE PURCHASE ORDER DOCUMENT PREVIEW (Shown Alone) -->
+      <!-- VIEW 2: GENERATE PURCHASE ORDER (PO) BUILDER -->
+      <section class="panel-card hidden no-print" id="poGeneratorView">
+        <div class="panel-head">
+          <div>
+            <h2>Generate Official Purchase Order (PO)</h2>
+            <span class="panel-hint">Verify supplier details and itemized award quantities before issuing the signed PO</span>
+          </div>
+          <select id="poGenSelect" class="filter-select" aria-label="Select Finalized AOC Award"></select>
+        </div>
+
+        <div id="poGenEmptyState" class="empty-panel-note hidden">
+          No pending AOC awards await PO generation right now. Check Issued PO History to reprint existing Purchase Orders.
+        </div>
+
+        <form id="poGeneratorForm" class="po-gen-form">
+          <div id="poGenMetaStrip" class="po-meta-strip"></div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="poGenSupplierName">Winning Supplier Name</label>
+              <input type="text" id="poGenSupplierName" readonly />
+            </div>
+            <div class="field-group">
+              <label for="poGenSupplierContact">Supplier Address / Contact</label>
+              <input type="text" id="poGenSupplierContact" placeholder="e.g., Palo, Leyte • (053) 323-9001" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="poGenTerms">Delivery &amp; Payment Terms</label>
+              <input type="text" id="poGenTerms" placeholder="e.g., 14 days delivery • Net 15" required />
+            </div>
+            <div class="field-group">
+              <label for="poGenDeliveryPlace">Delivery Location</label>
+              <input type="text" id="poGenDeliveryPlace" placeholder="LEYECO III Central Warehouse, Tunga, Leyte" required />
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:0.5rem;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Item Description &amp; Brand</th>
+                  <th>Unit</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Line Total</th>
+                </tr>
+              </thead>
+              <tbody id="poGenItemsBody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="5" style="text-align:right;"><strong>TOTAL PO AMOUNT:</strong></td>
+                  <td><strong id="poGenTotal">₱0.00</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="po-gen-actions">
+            <button type="submit" id="issuePoSubmitBtn" class="primary-3d-btn">Issue Official Purchase Order &amp; Sign</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 3: ISSUED PO HISTORY -->
+      <section class="panel-card hidden no-print" id="poHistoryView">
+        <div class="panel-head">
+          <div>
+            <h2>Issued Purchase Orders History</h2>
+            <span class="panel-hint">Tracks all Purchase Orders released and forwarded to Warehouse Receiving</span>
+          </div>
+          <input type="text" id="poHistorySearch" class="mini-search" placeholder="Search PO No., Control No., Supplier, or Dept..." />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>PO &amp; Control No.</th>
+                <th>Supplier</th>
+                <th>Department &amp; Purpose</th>
+                <th>Total Amount</th>
+                <th>Issued Date &amp; Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="poHistoryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PRINTABLE OFFICIAL PURCHASE ORDER DOCUMENT PREVIEW (Shown Alone) -->
       <section class="panel-card po-sheet hidden" id="poDocumentSection">
         <div class="po-sheet-toolbar no-print">
           <div>
-            <span class="eyebrow">Official Document Preview</span>
+            <span class="eyebrow">Official Purchase Order Document</span>
             <h2 id="poPreviewHeading">Purchase Order Document</h2>
           </div>
           <div class="decision-actions">
             <button type="button" id="emailSupplierBtn" class="ghost-3d-btn">Send via Email</button>
+            <button type="button" id="closePoPreviewBtn" class="ghost-3d-btn">&larr; Back</button>
             <button type="button" id="printPoBtn" class="primary-3d-btn">Print Purchase Order</button>
-            <button type="button" id="closePoPreviewBtn" class="ghost-3d-btn">&larr; Back to PO Queue</button>
           </div>
         </div>
 
@@ -126,7 +205,7 @@
           <div class="paper-header">
             <div>
               <h3>LEYTE III ELECTRIC COOPERATIVE, INC. (LEYECO III)</h3>
-              <p>Tunga, Leyte • Procurement &amp; Logistics Department</p>
+              <p>Tunga, Leyte &bull; Procurement &amp; Logistics Department</p>
             </div>
             <div class="paper-po-box">
               <span>PURCHASE ORDER</span>
@@ -139,12 +218,14 @@
             <div class="paper-box">
               <small>TO SUPPLIER:</small>
               <strong id="docSupplierName">—</strong>
+              <div id="docSupplierContact" class="muted-line">—</div>
               <div id="docSupplierTerms" class="muted-line">—</div>
             </div>
             <div class="paper-box">
-              <small>REFERENCE REQUISITION:</small>
+              <small>REFERENCE &amp; DELIVERY DESTINATION:</small>
               <strong id="docReqControl">—</strong>
               <div id="docReqDept" class="muted-line">—</div>
+              <div id="docDeliveryPlace" class="muted-line">—</div>
             </div>
           </div>
 
@@ -170,19 +251,21 @@
 
           <div class="paper-signatures">
             <div class="sig-block">
-              <div class="sig-line"></div>
-              <strong id="docPreparedBy">Lorna Mercado</strong>
-              <small>Procurement Officer</small>
+              <div class="po-sig-img-wrap" id="docPreparedSigWrap"></div>
+              <strong class="po-sig-name" id="docPreparedBy">LORNA MERCADO</strong>
+              <small>Procurement Officer (Prepared By)</small>
             </div>
             <div class="sig-block">
-              <div class="sig-line"></div>
-              <strong>Dir. Arturo Villanueva</strong>
-              <small>General Manager</small>
+              <div class="po-sig-img-wrap" id="docApprovedSigWrap"></div>
+              <strong class="po-sig-name" id="docApprovedBy">DIR. ARTURO VILLANUEVA</strong>
+              <small>General Manager (Approved By)</small>
             </div>
             <div class="sig-block">
-              <div class="sig-line"></div>
-              <strong>Supplier Representative</strong>
-              <small>Conforme / Date</small>
+              <div class="po-sig-img-wrap">
+                <span class="po-sig-blank">Conforme Signature Over Printed Name</span>
+              </div>
+              <strong class="po-sig-name" id="docSupplierSigLabel">SUPPLIER REPRESENTATIVE</strong>
+              <small>Conforme / Date Received</small>
             </div>
           </div>
         </div>

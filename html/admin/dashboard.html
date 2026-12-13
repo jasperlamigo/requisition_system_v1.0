@@ -15,10 +15,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">LY</div>
-      <div>
-        <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">Admin Control &amp; User Access</div>
-      </div>
+      <div class="brand-title">LEYECO III</div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -27,81 +24,67 @@
   <div class="admin-layout layout-single-col">
     <!-- Main Workspace -->
     <main class="main-content">
-      <!-- Persistent Top Header (Burger Menu button stays visible on every view) -->
-      <div class="page-header" id="adminPageHeader">
-        <div>
-          <span class="eyebrow" id="adminHeaderEyebrow">Administrator Access • Accounts</span>
-          <h1 id="adminHeaderTitle">Account Approvals</h1>
-          <p id="adminHeaderSub">Review newly registered staff accounts and assign initial system roles.</p>
-        </div>
-        <div class="admin-head-actions">
-          <button type="button" id="refreshAdminViewBtn" class="secondary-btn">Refresh</button>
-          <button type="button" id="adminBurgerBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
+      <!-- Compact Workspace Toolbar -->
+      <div class="workspace-toolbar no-print" id="adminPageHeader">
+        <button type="button" id="refreshAdminViewBtn" class="secondary-btn">Refresh</button>
+        <div class="burger-menu-wrap" id="burgerMenuWrap">
+          <button type="button" id="adminBurgerBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+
+          <div id="adminMenuSection" class="menu-dropdown-card" role="menu">
+            <div class="menu-hub-grid">
+              <button type="button" class="menu-option-card" data-view="approvals">
+                <div class="menu-option-top">
+                  <strong>Account Approvals</strong>
+                  <span class="pill-count" id="menuPendingUsersCount">0</span>
+                </div>
+                <small>Review newly registered staff accounts and assign initial system roles.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="active-users">
+                <div class="menu-option-top">
+                  <strong>Active Users &amp; Roles</strong>
+                  <span class="pill-count success" id="menuActiveUsersCount">0</span>
+                </div>
+                <small>Update staff roles and activate or deactivate portal accounts.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="requisitions">
+                <div class="menu-option-top">
+                  <strong>Requisition Pipeline</strong>
+                  <span class="pill-count" id="menuPipelineCount">0</span>
+                </div>
+                <small>Monitor live FM-PUR-05 requisitions across all approval stages.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="sig-requests">
+                <div class="menu-option-top">
+                  <strong>Pending Change Requests</strong>
+                  <span class="pill-count warn" id="menuSigPendingCount">0</span>
+                </div>
+                <small>Review side-by-side signature or legal name change requests.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="sig-specimens">
+                <div class="menu-option-top">
+                  <strong>Active Approver Specimen Signatures</strong>
+                  <span class="pill-count success" id="menuSigActiveCount">0</span>
+                </div>
+                <small>Inspect official specimen signatures currently authorized for approvals.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="sig-history">
+                <div class="menu-option-top">
+                  <strong>Audit History</strong>
+                  <span class="pill-count" id="menuSigHistoryCount">0</span>
+                </div>
+                <small>Inspect immutable approver signature history and audit records.</small>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div id="adminMessage" class="alert-banner hidden"></div>
-
-      <!-- DEDICATED ADMIN MENU VIEW (Hidden while inside active view) -->
-      <section id="adminMenuSection" class="panel-card tab-section hidden">
-        <div class="panel-head">
-          <div>
-            <span class="eyebrow">Administration</span>
-            <h2>Admin Control Menu</h2>
-            <span class="panel-hint">Select one workspace view below (displays one single view at a time)</span>
-          </div>
-        </div>
-
-        <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-view="approvals">
-            <div class="menu-option-top">
-              <strong>Account Approvals</strong>
-              <span class="pill-count" id="menuPendingUsersCount">0</span>
-            </div>
-            <small>Review newly registered staff accounts and assign initial system roles.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="active-users">
-            <div class="menu-option-top">
-              <strong>Active Users &amp; Roles</strong>
-              <span class="pill-count success" id="menuActiveUsersCount">0</span>
-            </div>
-            <small>Update staff roles and activate or deactivate portal accounts.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="requisitions">
-            <div class="menu-option-top">
-              <strong>Requisition Pipeline</strong>
-              <span class="pill-count" id="menuPipelineCount">0</span>
-            </div>
-            <small>Monitor live FM-PUR-05 requisitions across all approval stages.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="sig-requests">
-            <div class="menu-option-top">
-              <strong>Pending Change Requests</strong>
-              <span class="pill-count warn" id="menuSigPendingCount">0</span>
-            </div>
-            <small>Review side-by-side signature or legal name change requests.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="sig-specimens">
-            <div class="menu-option-top">
-              <strong>Active Approver Specimen Signatures</strong>
-              <span class="pill-count success" id="menuSigActiveCount">0</span>
-            </div>
-            <small>Inspect official specimen signatures currently authorized for approvals.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="sig-history">
-            <div class="menu-option-top">
-              <strong>Audit History</strong>
-              <span class="pill-count" id="menuSigHistoryCount">0</span>
-            </div>
-            <small>Inspect immutable approver signature history and audit records.</small>
-          </button>
-        </div>
-      </section>
 
       <!-- VIEW 1 (DEFAULT): ACCOUNT APPROVALS -->
       <section id="pendingUsersView" class="panel-card tab-section">

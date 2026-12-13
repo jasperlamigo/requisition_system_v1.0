@@ -15,10 +15,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">LY</div>
-      <div>
-        <div class="brand-title">LEYECO III</div>
-        <div class="brand-sub">Requestor &amp; Official FM-PUR-05 Portal</div>
-      </div>
+      <div class="brand-title">LEYECO III</div>
     </div>
 
     <!-- Topbar User Pill & Hover Profile Card (Dark/Light Mode, Settings, Log Out) -->
@@ -27,13 +24,59 @@
 
   <div class="req-layout single-column">
     <main class="main-content">
-      <div class="page-header">
-        <div>
-          <span class="eyebrow">Staff Requestor Workspace • FM-PUR-05</span>
-          <h1 id="workspaceHeading">Create Official Requisition Form (FM-PUR-05)</h1>
-          <p id="workspaceSubheading">Submit material, equipment, or service requests with your live e-signature.</p>
+      <div class="workspace-toolbar no-print">
+        <div class="burger-menu-wrap" id="burgerMenuWrap">
+          <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+
+          <div class="menu-dropdown-card" id="menuHubSection" role="menu">
+            <div class="menu-hub-grid">
+              <button type="button" class="menu-option-card" data-view="create">
+                <div class="menu-option-top">
+                  <strong>Create Requisition</strong>
+                  <span class="menu-badge primary">FM-PUR-05</span>
+                </div>
+                <small>Open the Create Official Requisition Form with live e-signature pad.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="pending">
+                <div class="menu-option-top">
+                  <strong>Pending Approval</strong>
+                  <span class="pill-count" id="pendingReqBadge">0</span>
+                </div>
+                <small>Track ongoing requests in the internal signatory chain.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="returned">
+                <div class="menu-option-top">
+                  <strong>Returned / Disapproved</strong>
+                  <span class="pill-count warn" id="returnedReqBadge">0</span>
+                </div>
+                <small>Inspect approver remarks on returned requisitions.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="approved">
+                <div class="menu-option-top">
+                  <strong>Approved / Ready for BAC</strong>
+                  <span class="pill-count success" id="approvedReqBadge">0</span>
+                </div>
+                <small>View requisitions cleared by the General Manager.</small>
+              </button>
+
+              <button type="button" class="menu-option-card" data-view="history">
+                <div class="menu-option-top">
+                  <strong>Requisition History</strong>
+                  <span class="pill-count" id="historyReqBadge">0</span>
+                </div>
+                <small>Search all submitted and processed FM-PUR-05 records.</small>
+              </button>
+            </div>
+
+            <div class="workflow-mini">
+              <div class="workflow-mini-title">FM-PUR-05 Signatory Flow</div>
+              <small>1. Requested by (Requestor) &rarr; 2. Recommending Approval (Dept Head) &rarr; 3. Inventory Checked (Warehouse) &rarr; 4. Budget Approved (Budget Officer) &rarr; 5. Checked by (Internal Auditor) &rarr; 6. Approved By (General Manager)</small>
+            </div>
+          </div>
         </div>
-        <button type="button" id="openMenuBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-expanded="false">&#9776; Menu</button>
       </div>
 
       <div id="reqBanner" class="alert-banner hidden"></div>
@@ -155,62 +198,7 @@
         </form>
       </section>
 
-      <!-- VIEW 2: DEDICATED REQUISITION MENU VIEW -->
-      <section class="panel-card hidden" id="menuHubSection">
-        <div class="panel-head">
-          <div>
-            <h2>Requisition Menu</h2>
-            <span class="panel-hint">Select a view to create a new FM-PUR-05 form or inspect requisition status</span>
-          </div>
-        </div>
 
-        <div class="menu-hub-grid">
-          <button type="button" class="menu-option-card" data-view="create">
-            <div class="menu-option-top">
-              <strong>Create Requisition</strong>
-              <span class="menu-badge primary">FM-PUR-05</span>
-            </div>
-            <small>Open the Create Official Requisition Form with live e-signature pad.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="pending">
-            <div class="menu-option-top">
-              <strong>Pending Approval</strong>
-              <span class="pill-count" id="pendingReqBadge">0</span>
-            </div>
-            <small>Track ongoing requests in the internal signatory chain.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="returned">
-            <div class="menu-option-top">
-              <strong>Returned / Disapproved</strong>
-              <span class="pill-count warn" id="returnedReqBadge">0</span>
-            </div>
-            <small>Inspect approver remarks on returned requisitions.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="approved">
-            <div class="menu-option-top">
-              <strong>Approved / Ready for BAC</strong>
-              <span class="pill-count success" id="approvedReqBadge">0</span>
-            </div>
-            <small>View requisitions cleared by the General Manager.</small>
-          </button>
-
-          <button type="button" class="menu-option-card" data-view="history">
-            <div class="menu-option-top">
-              <strong>Requisition History</strong>
-              <span class="pill-count" id="historyReqBadge">0</span>
-            </div>
-            <small>Search all submitted and processed FM-PUR-05 records.</small>
-          </button>
-        </div>
-
-        <div class="workflow-mini" style="margin-top: 1.25rem;">
-          <div class="workflow-mini-title">FM-PUR-05 Signatory Flow</div>
-          <small>1. Requested by (Requestor) &rarr; 2. Recommending Approval (Dept Head) &rarr; 3. Inventory Checked (Warehouse) &rarr; 4. Budget Approved (Budget Officer) &rarr; 5. Checked by (Internal Auditor) &rarr; 6. Approved By (General Manager)</small>
-        </div>
-      </section>
 
       <!-- VIEW 3: STATUS / HISTORY TRACKER VIEW -->
       <section class="panel-card hidden" id="trackerSection">
