@@ -189,7 +189,7 @@ if (createAccForm) {
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Register Account";
+        submitBtn.textContent = "Register";
       }
     }
   });

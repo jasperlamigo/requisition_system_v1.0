@@ -248,7 +248,7 @@
       createFormTitleEl.textContent = 'Create Official Requisition Form (FM-PUR-05)';
     }
     if (submitReqBtn) {
-      submitReqBtn.textContent = 'Sign & Submit Requisition';
+      submitReqBtn.textContent = 'Submit';
     }
     if (clearFormBtn) {
       clearFormBtn.textContent = 'Clear Form';

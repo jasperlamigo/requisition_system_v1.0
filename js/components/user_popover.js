@@ -549,7 +549,7 @@
         <div class="global-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle">
           <div class="global-settings-head">
             <h3 id="globalSettingsTitle">Settings</h3>
-            <button type="button" id="closeGlobalSettingsBtn" class="ghost-3d-btn">&larr; Back</button>
+            <button type="button" id="closeGlobalSettingsBtn" class="ghost-3d-btn">Back</button>
           </div>
 
           <div id="globalSettingsFeedback" class="alert-banner hidden"></div>
@@ -597,7 +597,7 @@
               <h3 id="globalSigChangeTitle">Request Signature Change</h3>
               <p>Draw your proposed signature and state your reason. Admin approval is required before replacing your active signature.</p>
             </div>
-            <button type="button" id="closeSigChangeModalBtn" class="ghost-3d-btn">&larr; Back</button>
+            <button type="button" id="closeSigChangeModalBtn" class="ghost-3d-btn">Back</button>
           </div>
 
           <div id="globalSigChangeBanner" class="alert-banner hidden"></div>
@@ -623,7 +623,7 @@
 
             <div class="global-modal-actions">
               <button type="button" id="clearGlobalSigChangeBtn" class="ghost-3d-btn">Clear</button>
-              <button type="button" id="cancelGlobalSigChangeBtn" class="ghost-3d-btn">&larr; Back</button>
+              <button type="button" id="cancelGlobalSigChangeBtn" class="ghost-3d-btn">Back</button>
               <button type="submit" class="primary-3d-btn">Submit Request</button>
             </div>
           </form>
@@ -1082,7 +1082,7 @@
             <option value="info">General Info</option>
           </select>
           <button type="button" id="notifClearHistoryBtn" class="danger-3d-btn">Clear History</button>
-          <button type="button" id="notifHistoryBackBtn" class="ghost-3d-btn">&larr; Back</button>
+          <button type="button" id="notifHistoryBackBtn" class="ghost-3d-btn">Back</button>
         </div>
       </div>
       <div id="notifHistoryList" class="notif-history-list"></div>

@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEYECO Requisition System — Sign In</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>LEYECO III — Sign In</title>
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/style.css" />
   <link rel="stylesheet" href="../../css/auth/index.css" />
@@ -16,11 +20,8 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III Logo" /></div>
-      <div>
-        <div>LEYECO</div>
-        <small style="display:block; font-size:0.72rem; font-weight:500; color:var(--text-muted);">Requisition Management System</small>
-      </div>
+      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" /></div>
+      <div>LEYECO III</div>
     </div>
 
     <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">
@@ -31,43 +32,9 @@
 
   <main class="auth-wrapper">
     <section class="auth-card">
-      <!-- Left Showcase Panel -->
-      <div class="auth-showcase">
-        <div>
-          <div class="showcase-top">
-            <span class="coop-pill"><span class="pulse-dot"></span> LEYECO Digital Operations</span>
-          </div>
-          <h1>Smarter requests, <span>zero bottlenecks.</span></h1>
-          <p>Submit material, equipment, and service requisitions online with real-time department approval tracking.</p>
-        </div>
-
-        <div class="status-bento">
-          <div class="bento-header">
-            <span>Workflow Pipeline</span>
-            <span>v1.0</span>
-          </div>
-          <div class="bento-steps">
-            <div class="bento-item">
-              <strong>01. Request</strong>
-              <small>Submit items</small>
-            </div>
-            <div class="bento-item">
-              <strong>02. Review</strong>
-              <small>Dept approval</small>
-            </div>
-            <div class="bento-item">
-              <strong>03. Release</strong>
-              <small>Ready for issue</small>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Form Panel -->
       <div class="auth-form-area">
         <div class="form-header">
           <h2>Welcome back</h2>
-          <p>Sign in to access your LEYECO requisition portal.</p>
         </div>
 
         <div id="authMessage" class="auth-message hidden"></div>
@@ -110,7 +77,7 @@
             </div>
             </div>
 
-          <button type="submit" class="primary-btn">Sign In to Portal →</button>
+          <button type="submit" class="primary-btn">Sign In</button>
 
           <button type="button" id="openQuickViewBtn" class="ghost-3d-btn quick-view-btn">
             Quick View Accounts
@@ -128,7 +95,6 @@
   <div id="socialModal" class="modal-backdrop hidden">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="socialModalTitle">
       <h3 id="socialModalTitle">Continue with Account</h3>
-      <p id="socialModalSubtitle">Enter your linked LEYECO credentials to sign in, or fill in your profile below to register for Administrator activation.</p>
 
       <div id="socialModalMessage" class="auth-message hidden" style="margin-bottom: 0.75rem;"></div>
 
@@ -179,8 +145,8 @@
         </div>
 
         <div class="modal-actions">
-          <button type="button" id="cancelSocialBtn" class="ghost-btn">&larr; Back</button>
-          <button type="submit" id="confirmSocialBtn" class="primary-btn modal-continue-btn">Continue →</button>
+          <button type="button" id="cancelSocialBtn" class="ghost-btn">Back</button>
+          <button type="submit" id="confirmSocialBtn" class="primary-btn modal-continue-btn">Continue</button>
         </div>
       </form>
     </div>
@@ -192,9 +158,8 @@
       <div class="quick-view-head">
         <div>
           <h3 id="quickViewTitle">Quick View Accounts</h3>
-          <p>Hover an account to inspect login history. Click to fill email only (password required).</p>
         </div>
-        <button type="button" id="closeQuickViewBtn" class="ghost-3d-btn">&larr; Back</button>
+        <button type="button" id="closeQuickViewBtn" class="ghost-3d-btn">Back</button>
       </div>
 
       <div class="quick-accounts-grid" id="demoAccountsGrid"></div>

@@ -838,7 +838,7 @@
   function resetApproverReqForm() {
     editingOwnReqId = null;
     const submitBtn = approverReqForm?.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.textContent = 'Sign & Submit Requisition';
+    if (submitBtn) submitBtn.textContent = 'Submit';
     if (approverResetFormBtn) approverResetFormBtn.textContent = 'Clear Form';
     approverReqForm?.reset();
     syncCreateFormIdentity(true);

@@ -380,7 +380,7 @@
     }
 
     if (!hasShortage) {
-      showBanner('All items already match or exceed Ordered Qty — click "Mark Completed & Move to Archive" to close this PO.', true);
+      showBanner('All items already match or exceed Ordered Qty — click "Mark Completed" to close this PO.', true);
       return;
     }
 

@@ -152,8 +152,7 @@
         <article class="fm-pur-05-sheet" aria-label="Official Requisition Form FM-PUR-05">
           <div class="fm-header">
             <div class="fm-logo-badge" aria-hidden="true">
-              <span>LY</span>
-              <small>LEYECO III</small>
+              <img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" />
             </div>
 
             <div class="fm-title-block">

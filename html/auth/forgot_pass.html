@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Forgot Password - LEYECO Requisition System</title>
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png">
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <title>LEYECO III — Forgot Password</title>
   <link rel="stylesheet" href="../../css/theme.css">
   <link rel="stylesheet" href="../../css/style.css">
   <link rel="stylesheet" href="../../css/auth/forgot_pass.css">
@@ -14,8 +18,8 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III" /></div>
-      <span>LEYECO Requisition</span>
+      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" /></div>
+      <span>LEYECO III</span>
     </div>
     <button type="button" class="icon-btn" id="themeToggle">Theme</button>
   </header>
@@ -23,9 +27,7 @@
   <main class="fp-wrapper">
     <section class="fp-card">
       <div class="fp-header">
-        <span class="fp-badge">Account Recovery</span>
         <h1>Forgot Password</h1>
-        <p id="fpSubtitle">Enter your email to receive a password reset code.</p>
       </div>
 
       <div id="fpMessage" class="auth-message hidden" role="alert"></div>

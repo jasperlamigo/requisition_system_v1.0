@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Auditor Review Portal — LEYECO III Requisition System</title>
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/approvals/queue.css" />
@@ -15,7 +19,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III" /></div>
+      <div class="brand-badge"><img src="../../assets/leyeco-logo.png" alt="LEYECO III" /></div>
       <div class="brand-title">LEYECO III</div>
     </div>
 
@@ -150,7 +154,7 @@
           </div>
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="ghost-3d-btn">Print FM-PUR-05</button>
-            <button type="button" id="closeReviewBtn" class="ghost-3d-btn">&larr; Back</button>
+            <button type="button" id="closeReviewBtn" class="ghost-3d-btn">Back</button>
           </div>
         </div>
 
@@ -314,7 +318,7 @@
 
           <div class="form-actions">
             <button type="button" id="approverResetFormBtn" class="ghost-3d-btn">Clear Form</button>
-            <button type="submit" class="primary-3d-btn">Sign &amp; Submit Requisition</button>
+            <button type="submit" class="primary-3d-btn">Submit</button>
           </div>
         </form>
       </section>
@@ -381,7 +385,7 @@
       </div>
 
       <div class="sig-modal-footer">
-        <button type="button" id="cancelFirstLoginBtn" class="ghost-3d-btn">&larr; Back</button>
+        <button type="button" id="cancelFirstLoginBtn" class="ghost-3d-btn">Back</button>
         <button type="button" id="clearFirstSigBtn" class="ghost-3d-btn">Clear</button>
         <button type="button" id="registerFirstSigBtn" class="primary-3d-btn">Register Official Signature</button>
       </div>
@@ -411,7 +415,7 @@
 
       <div class="sig-modal-footer">
         <button type="button" id="clearLiveSigBtn" class="ghost-3d-btn">Clear</button>
-        <button type="button" id="cancelLiveSigBtn" class="ghost-3d-btn">&larr; Back</button>
+        <button type="button" id="cancelLiveSigBtn" class="ghost-3d-btn">Back</button>
         <button type="button" id="confirmLiveSigBtn" class="primary-3d-btn">Confirm &amp; Sign</button>
       </div>
     </div>
@@ -427,7 +431,7 @@
         </div>
         <div class="review-head-actions">
           <button type="button" id="printFmPreviewBtn" class="ghost-3d-btn">Print FM-PUR-05</button>
-          <button type="button" id="closeFmPreviewBtn" class="ghost-3d-btn">&larr; Back</button>
+          <button type="button" id="closeFmPreviewBtn" class="ghost-3d-btn">Back</button>
         </div>
       </div>
       <div id="fmPreviewContainer" class="fm-review-wrapper" style="max-height:66vh;overflow:auto;"></div>

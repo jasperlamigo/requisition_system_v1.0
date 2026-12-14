@@ -88,7 +88,7 @@ body::before {
 .auth-wrapper {
   position: relative;
   z-index: 5;
-  max-width: 1080px;
+  max-width: 500px;
   margin: 0.6rem auto 4rem;
   padding: 0 1.25rem 2rem;
 }
@@ -96,7 +96,7 @@ body::before {
 .auth-card {
   position: relative;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: 1fr;
   background: var(--surface);
   color: var(--text);
   backdrop-filter: blur(20px);
@@ -281,7 +281,7 @@ body::before {
   font-size: 1.55rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin-bottom: 0.3rem;
+  margin-bottom: 1.15rem;
   color: var(--text);
 }
 

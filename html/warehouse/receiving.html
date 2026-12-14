@@ -4,6 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Warehouse Receiving &amp; Archive — LEYECO III Requisition System</title>
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
@@ -16,7 +20,7 @@
 
   <header class="topbar no-print">
     <div class="brand">
-      <div class="brand-badge"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III" /></div>
+      <div class="brand-badge"><img src="../../assets/leyeco-logo.png" alt="LEYECO III" /></div>
       <div class="brand-title">LEYECO III</div>
     </div>
 
@@ -111,7 +115,7 @@
           </div>
           <div class="wh-head-controls">
             <select id="inspectPoSelect" class="filter-select" aria-label="Select Incoming Purchase Order"></select>
-            <button type="button" id="closeInspectBtn" class="ghost-3d-btn">&larr; Back to Incoming POs</button>
+            <button type="button" id="closeInspectBtn" class="ghost-3d-btn">Back</button>
           </div>
         </div>
 
@@ -144,7 +148,7 @@
 
           <div class="decision-actions">
             <button type="button" id="partialDeliveryBtn" class="ghost-3d-btn">Log Partial Delivery (Backorder)</button>
-            <button type="button" id="completeDeliveryBtn" class="primary-3d-btn">Mark Completed &amp; Move to Archive</button>
+            <button type="button" id="completeDeliveryBtn" class="primary-3d-btn">Mark Completed</button>
           </div>
         </div>
       </section>
@@ -199,7 +203,7 @@
               <h2 id="archiveDetailTitle">Requisition Dossier</h2>
             </div>
             <div class="decision-actions" style="margin-top:0;">
-              <button type="button" id="backToArchiveListBtn" class="ghost-3d-btn">&larr; Back to Archive</button>
+              <button type="button" id="backToArchiveListBtn" class="ghost-3d-btn">Back</button>
               <button type="button" id="printArchiveFormBtn" class="primary-3d-btn">Print Selected Form</button>
             </div>
           </div>

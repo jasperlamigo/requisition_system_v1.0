@@ -397,7 +397,7 @@ if (loginForm) {
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Sign In to Portal →";
+        submitBtn.textContent = "Sign In";
       }
     }
   });
@@ -635,7 +635,7 @@ if (socialModal) {
     } finally {
       if (confirmSocialBtn) {
         confirmSocialBtn.disabled = false;
-        confirmSocialBtn.textContent = "Continue →";
+        confirmSocialBtn.textContent = "Continue";
       }
     }
   });

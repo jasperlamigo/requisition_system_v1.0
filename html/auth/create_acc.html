@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEYECO Requisition System — Create Account</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>LEYECO III — Create Account</title>
   <link rel="stylesheet" href="../../css/theme.css" />
   <link rel="stylesheet" href="../../css/style.css" />
   <link rel="stylesheet" href="../../css/auth/index.css" />
@@ -16,11 +20,8 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III Logo" /></div>
-      <div>
-        <div>LEYECO</div>
-        <small style="display:block; font-size:0.72rem; font-weight:500; color:var(--text-muted);">Requisition Management System</small>
-      </div>
+      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" /></div>
+      <div>LEYECO III</div>
     </div>
 
     <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">
@@ -31,43 +32,9 @@
 
   <main class="auth-wrapper">
     <section class="auth-card">
-      <!-- Left Showcase Panel -->
-      <div class="auth-showcase">
-        <div>
-          <div class="showcase-top">
-            <span class="coop-pill"><span class="pulse-dot"></span> New User Onboarding</span>
-          </div>
-          <h1>Join your team's <span>digital workflow.</span></h1>
-          <p>Set up your LEYECO employee account with your department and gender details, and submit it for administrator activation.</p>
-        </div>
-
-        <div class="status-bento">
-          <div class="bento-header">
-            <span>Role Access Guide</span>
-            <span>v1.0</span>
-          </div>
-          <div class="bento-steps">
-            <div class="bento-item">
-              <strong>Requester</strong>
-              <small>My Requisition</small>
-            </div>
-            <div class="bento-item">
-              <strong>Approver</strong>
-              <small>Dept Review</small>
-            </div>
-            <div class="bento-item">
-              <strong>Admin</strong>
-              <small>System Control</small>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Form Panel -->
       <div class="auth-form-area">
         <div class="form-header">
           <h2>Create Account</h2>
-          <p>Fill out your details below to register.</p>
         </div>
 
         <div id="authMessage" class="auth-message hidden"></div>
@@ -141,7 +108,7 @@
             </div>
           </div>
 
-          <button type="submit" class="primary-btn">Register Account</button>
+          <button type="submit" class="primary-btn">Register</button>
 
           <p class="switch-hint">
             Already have an activated account? <a href="index.html">Back to Sign In</a>
