@@ -8,6 +8,144 @@
   const USERS_SIG_KEY = 'leyeco_users_signatures';
   const AVATARS_STORAGE_KEY = 'leyeco_avatars_v1';
 
+  /* --------------------------------------------------------------------------
+   * Role-Based Portal Access Matrix & Server/Client Session Guard
+   * ----------------------------------------------------------------------- */
+  const PORTAL_ROLE_GUARD_RULES = [
+    { match: '/admin/dashboard.html', allowed: ['admin', 'super_admin'] },
+    { match: '/requestor/dashboard.html', allowed: ['requestor', 'requester'] },
+    { match: '/approvals/dept_head.html', allowed: ['department head', 'approver'] },
+    { match: '/approvals/warehouse_check.html', allowed: ['warehouse section head', 'warehouse head'] },
+    { match: '/approvals/budget_officer.html', allowed: ['budget officer'] },
+    { match: '/approvals/auditor.html', allowed: ['auditor'] },
+    { match: '/approvals/general_manager.html', allowed: ['general manager'] },
+    { match: '/approvals/queue.html', allowed: ['approvals queue', 'admin'] },
+    { match: '/bac/canvassing.html', allowed: ['bac secretary', 'bac member', 'bac member 2', 'bac chairperson'] },
+    { match: '/procurement/po_hub.html', allowed: ['purchaser'] },
+    { match: '/warehouse/receiving.html', allowed: ['warehouse head', 'warehouse section head'] },
+  ];
+
+  function getPortalRedirectForRole(role) {
+    const norm = String(role || '').trim().toLowerCase();
+    if (norm === 'admin' || norm === 'super_admin') return '../admin/dashboard.html';
+    if (norm === 'department head' || norm === 'approver') return '../approvals/dept_head.html';
+    if (norm === 'warehouse section head') return '../approvals/warehouse_check.html';
+    if (norm === 'budget officer') return '../approvals/budget_officer.html';
+    if (norm === 'auditor') return '../approvals/auditor.html';
+    if (norm === 'general manager') return '../approvals/general_manager.html';
+    if (norm === 'approvals queue') return '../approvals/queue.html';
+    if (norm === 'bac secretary' || norm === 'bac member' || norm === 'bac member 2' || norm === 'bac chairperson') {
+      return '../bac/canvassing.html';
+    }
+    if (norm === 'purchaser') return '../procurement/po_hub.html';
+    if (norm === 'warehouse head') return '../warehouse/receiving.html';
+    return '../requestor/dashboard.html';
+  }
+
+  function findCurrentPortalRule() {
+    const path = (window.location.pathname || '').replaceAll('\\', '/').toLowerCase();
+    return PORTAL_ROLE_GUARD_RULES.find((r) => path.endsWith(r.match)) || null;
+  }
+
+  function isRoleAllowedOnCurrentPortal(role) {
+    const rule = findCurrentPortalRule();
+    if (!rule) return true;
+    const norm = String(role || '').trim().toLowerCase();
+    if (!norm) return false;
+    return rule.allowed.includes(norm);
+  }
+
+  function readCachedSessionUser() {
+    try {
+      const u = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+      if (!u || typeof u !== 'object') return null;
+      if (!u.role || (u.status && u.status !== 'active')) return null;
+      return u;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function enforcePortalSessionGuard() {
+    const rule = findCurrentPortalRule();
+    if (!rule) return;
+
+    const cachedUser = readCachedSessionUser();
+
+    // Immediate client check before full paint
+    if (!cachedUser) {
+      document.documentElement.style.visibility = 'hidden';
+    } else if (!isRoleAllowedOnCurrentPortal(cachedUser.role)) {
+      window.location.replace(getPortalRedirectForRole(cachedUser.role));
+      return;
+    }
+
+    try {
+      const res = await fetch('../../php/auth/session.php', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      const contentType = res.headers.get('content-type') || '';
+
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json();
+
+        if (data.success && data.authenticated && data.user) {
+          const srvUser = Object.assign({}, data.user, { authSource: 'server' });
+          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(srvUser));
+
+          if (srvUser.avatarDataUrl) {
+            const map = getSavedAvatarMap();
+            if (srvUser.email) map[`email:${srvUser.email.toLowerCase()}`] = srvUser.avatarDataUrl;
+            if (srvUser.role) map[`role:${srvUser.role.toLowerCase()}`] = srvUser.avatarDataUrl;
+            localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(map));
+          }
+
+          if (!isRoleAllowedOnCurrentPortal(srvUser.role)) {
+            window.location.replace(data.redirect || getPortalRedirectForRole(srvUser.role));
+            return;
+          }
+
+          document.documentElement.style.visibility = '';
+          refreshTopbarIdentity();
+          global.dispatchEvent(new CustomEvent('leyeco:user-updated', { detail: srvUser }));
+          global.LeyecoRequisitionStore?.syncFromServer?.();
+          return;
+        }
+
+        // Server explicitly confirms no active PHP session
+        if (data.success && data.authenticated === false) {
+          // Only allow offline demo session if explicitly created when server was offline
+          if (cachedUser && cachedUser.authSource === 'local_offline') {
+            document.documentElement.style.visibility = '';
+            return;
+          }
+          localStorage.removeItem(CURRENT_USER_KEY);
+          window.location.replace('../auth/index.html?auth=required');
+          return;
+        }
+      }
+    } catch (err) {
+      // PHP/Apache or MySQL offline — fall back to cached local session check
+    }
+
+    if (!cachedUser) {
+      localStorage.removeItem(CURRENT_USER_KEY);
+      window.location.replace('../auth/index.html?auth=required');
+      return;
+    }
+
+    if (!isRoleAllowedOnCurrentPortal(cachedUser.role)) {
+      window.location.replace(getPortalRedirectForRole(cachedUser.role));
+      return;
+    }
+
+    document.documentElement.style.visibility = '';
+  }
+
+  enforcePortalSessionGuard();
+
   function getSavedTheme() {
     return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
   }
@@ -202,6 +340,13 @@
     } catch (e) {
       // ignore
     }
+
+    fetch('../../php/auth/profile.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'upload_avatar', avatar_data_url: dataUrl }),
+    }).catch(() => null);
   }
 
   function renderGenderPersonSvg(gender, size) {
@@ -256,9 +401,17 @@
     reader.readAsDataURL(file);
   }
 
-  function logoutUser() {
+  async function logoutUser() {
+    try {
+      await fetch('../../php/auth/logout.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch (e) {
+      // ignore offline error
+    }
     localStorage.removeItem(CURRENT_USER_KEY);
-    window.location.href = '../auth/index.html';
+    window.location.replace('../auth/index.html');
   }
 
   function createFallbackCanvasPad(canvas) {
@@ -556,7 +709,7 @@
 
       if (!reason) {
         if (sigBanner) {
-          sigBanner.textContent = 'Ilagay muna ang dahilan para sa Signature Change request.';
+          sigBanner.textContent = 'Please enter the reason for your Signature Change request.';
           sigBanner.classList.remove('hidden');
           sigBanner.classList.add('error');
         }
@@ -566,7 +719,7 @@
 
       if (!sigChangePad || sigChangePad.isEmpty()) {
         if (sigBanner) {
-          sigBanner.textContent = 'Pumirma muna sa canvas bago mag-submit.';
+          sigBanner.textContent = 'Please sign on the canvas before submitting.';
           sigBanner.classList.remove('hidden');
           sigBanner.classList.add('error');
         }
@@ -618,8 +771,20 @@
       }
     });
 
-    document.getElementById('confirmGlobalDeleteBtn')?.addEventListener('click', () => {
+    document.getElementById('confirmGlobalDeleteBtn')?.addEventListener('click', async () => {
       const identity = resolveUserIdentity();
+
+      try {
+        await fetch('../../php/auth/profile.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_account' }),
+        });
+      } catch (err) {
+        // ignore offline error
+      }
+
       if (identity.isApprover) {
         try {
           const profiles = JSON.parse(localStorage.getItem(USERS_SIG_KEY) || '{}');
@@ -656,7 +821,7 @@
 
       localStorage.removeItem(CURRENT_USER_KEY);
       deleteModal?.classList.add('hidden');
-      window.location.href = '../auth/index.html';
+      window.location.replace('../auth/index.html');
     });
   }
 
@@ -1559,6 +1724,11 @@
     if (!e.key || THEME_KEYS.includes(e.key)) {
       applyTheme(getSavedTheme());
     }
+    refreshTopbarIdentity();
+    renderTopbarNotifications();
+  });
+
+  window.addEventListener('leyeco:store-synced', () => {
     refreshTopbarIdentity();
     renderTopbarNotifications();
   });

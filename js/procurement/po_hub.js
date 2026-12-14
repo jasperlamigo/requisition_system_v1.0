@@ -10,6 +10,7 @@
   let activeView = 'ready'; // 'menu' | 'ready' | 'generator' | 'history' | 'preview'
   let lastNonMenuView = 'ready';
   let previewReturnView = 'history';
+  let activePreviewPoId = null;
 
   const openMenuBtn = document.getElementById('openMenuBtn');
   const poHeaderEyebrow = document.getElementById('poHeaderEyebrow');
@@ -356,6 +357,8 @@
     const item = Store.getPurchaseOrders().find((p) => Number(p.id) === Number(id));
     if (!item) return;
 
+    activePreviewPoId = item.id;
+
     document.getElementById('poPreviewHeading').textContent = `${item.poNo || 'Draft PO'} — ${item.supplier}`;
     document.getElementById('docPoNumber').textContent = item.poNo || 'DRAFT-PO';
     document.getElementById('docPoDate').textContent = `Date: ${item.issuedAt || item.createdAt || Store.formatDateOnly()}`;
@@ -427,10 +430,30 @@
     window.print();
   });
 
-  emailSupplierBtn?.addEventListener('click', () => {
+  emailSupplierBtn?.addEventListener('click', async () => {
     const poNo = document.getElementById('docPoNumber')?.textContent || 'PO';
     const supplier = document.getElementById('docSupplierName')?.textContent || 'Supplier';
-    showBanner(`Purchase Order ${poNo} prepared for email dispatch to ${supplier}.`);
+
+    if (emailSupplierBtn) {
+      emailSupplierBtn.disabled = true;
+      emailSupplierBtn.textContent = 'Dispatching...';
+    }
+
+    try {
+      const res = activePreviewPoId && Store.dispatchPurchaseOrderEmail
+        ? await Store.dispatchPurchaseOrderEmail(activePreviewPoId)
+        : null;
+      if (res && res.success) {
+        showBanner(res.message || `Official Purchase Order ${poNo} dispatched and logged for ${supplier}.`);
+      } else {
+        showBanner(`Purchase Order ${poNo} queued for supplier dispatch to ${supplier}.`);
+      }
+    } finally {
+      if (emailSupplierBtn) {
+        emailSupplierBtn.disabled = false;
+        emailSupplierBtn.textContent = 'Email to Supplier';
+      }
+    }
   });
 
   closePoPreviewBtn?.addEventListener('click', () => {

@@ -896,6 +896,140 @@
     localStorage.setItem(key, JSON.stringify(value));
   }
 
+  /* --------------------------------------------------------------------------
+   * MySQL + PHP Backend Sync Engine (`php/api/*.php`) with In-Tab Subscribers
+   * ----------------------------------------------------------------------- */
+  const inTabSubscribers = new Set();
+  const quoteCellTimers = {};
+  let serverHydrated = false;
+  let syncPromise = null;
+  let lastFocusSyncAt = 0;
+
+  function notifyStoreListeners(changedKey = null) {
+    inTabSubscribers.forEach((cb) => {
+      try {
+        cb(changedKey);
+      } catch (err) {
+        // ignore listener error
+      }
+    });
+    global.LeyecoUserPopover?.refreshNotifications?.();
+    global.dispatchEvent(new CustomEvent('leyeco:store-synced', { detail: { key: changedKey } }));
+  }
+
+  function applyServerPayload(data) {
+    if (!data || typeof data !== 'object') return;
+    let touched = false;
+
+    if (data.profiles && typeof data.profiles === 'object') {
+      writeJson(STORAGE_KEYS.USERS_SIGNATURES, data.profiles);
+      touched = true;
+    }
+    if (Array.isArray(data.requisitions)) {
+      writeJson(STORAGE_KEYS.REQUISITIONS, data.requisitions);
+      touched = true;
+    }
+    if (Array.isArray(data.changeRequests)) {
+      writeJson(STORAGE_KEYS.CHANGE_REQUESTS, data.changeRequests);
+      touched = true;
+    }
+    if (Array.isArray(data.sigHistory)) {
+      writeJson(STORAGE_KEYS.SIG_HISTORY, data.sigHistory);
+      touched = true;
+    }
+    if (Array.isArray(data.aocs)) {
+      writeJson(STORAGE_KEYS.AOCS, data.aocs);
+      touched = true;
+    }
+    if (Array.isArray(data.purchaseOrders)) {
+      writeJson(STORAGE_KEYS.PURCHASE_ORDERS, data.purchaseOrders);
+      touched = true;
+    }
+    if (Array.isArray(data.archive)) {
+      writeJson(STORAGE_KEYS.ARCHIVE, data.archive);
+      touched = true;
+    }
+    if (Array.isArray(data.notifications)) {
+      writeJson(STORAGE_KEYS.NOTIFICATIONS, data.notifications);
+      touched = true;
+    }
+
+    if (touched) {
+      serverHydrated = true;
+      notifyStoreListeners(null);
+    }
+  }
+
+  function handleUnauthorizedResponse(status, data) {
+    if (status === 401) {
+      try {
+        const cur = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+        if (cur && cur.authSource === 'local_offline') return;
+      } catch (e) {
+        // ignore
+      }
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      window.location.replace((data && data.redirect) || '../auth/index.html?auth=expired');
+    } else if (status === 403 && data && data.authorized === false && data.redirect) {
+      window.location.replace(data.redirect);
+    }
+  }
+
+  async function apiPost(endpoint, payload) {
+    try {
+      const res = await fetch(`../../php/api/${endpoint}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) return null;
+      const data = await res.json();
+      if (res.status === 401 || res.status === 403) {
+        handleUnauthorizedResponse(res.status, data);
+        return null;
+      }
+      if (res.ok && data && data.success) {
+        applyServerPayload(data);
+        return data;
+      }
+    } catch (err) {
+      // Offline localStorage mode continues cleanly
+    }
+    return null;
+  }
+
+  async function syncFromServer() {
+    if (syncPromise) return syncPromise;
+    syncPromise = (async () => {
+      try {
+        const res = await fetch('../../php/api/state.php', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) return false;
+        const data = await res.json();
+        if (res.status === 401 || res.status === 403) {
+          handleUnauthorizedResponse(res.status, data);
+          return false;
+        }
+        if (res.ok && data && data.success) {
+          applyServerPayload(data);
+          return true;
+        }
+      } catch (err) {
+        // Server offline
+      } finally {
+        syncPromise = null;
+      }
+      return false;
+    })();
+    return syncPromise;
+  }
+
   function computeRequisitionTotal(req) {
     return (req?.items || []).reduce((sum, item) => {
       const qty = Number(item.qty ?? 0);
@@ -962,19 +1096,26 @@
     return baseProfile;
   }
 
-  function saveProfile(roleKey, updates) {
+  function saveProfile(roleKey, updates, options = {}) {
     const profiles = getProfiles();
     profiles[roleKey] = Object.assign({}, getProfile(roleKey), updates);
     writeJson(STORAGE_KEYS.USERS_SIGNATURES, profiles);
+    if (!options.skipRemote) {
+      apiPost('signatures.php', { action: 'save_profile', roleKey, updates });
+    }
     return profiles[roleKey];
   }
 
   function registerInitialSignature(roleKey, signatureDataUrl) {
-    const profile = saveProfile(roleKey, {
-      specimenSignature: signatureDataUrl,
-      registeredAt: formatNow(),
-      simulateFirstLogin: false,
-    });
+    const profile = saveProfile(
+      roleKey,
+      {
+        specimenSignature: signatureDataUrl,
+        registeredAt: formatNow(),
+        simulateFirstLogin: false,
+      },
+      { skipRemote: true }
+    );
 
     const history = getSigHistory();
     history.forEach((item) => {
@@ -994,6 +1135,7 @@
       timestamp: formatNow(),
     });
     writeJson(STORAGE_KEYS.SIG_HISTORY, history);
+    apiPost('signatures.php', { action: 'register_initial', roleKey, signatureDataUrl });
     return profile;
   }
 
@@ -1002,12 +1144,14 @@
    * ----------------------------------------------------------------------- */
   function getRequisitions() {
     const list = readJson(STORAGE_KEYS.REQUISITIONS, defaultRequisitions);
-    const has106 = list.some((r) => Number(r.id) === 106 || r.rf_control_no === 'RF-2026-006');
-    if (!has106) {
-      const seed106 = defaultRequisitions().find((r) => Number(r.id) === 106);
-      if (seed106) {
-        list.push(seed106);
-        writeJson(STORAGE_KEYS.REQUISITIONS, list);
+    if (!serverHydrated) {
+      const has106 = list.some((r) => Number(r.id) === 106 || r.rf_control_no === 'RF-2026-006');
+      if (!has106) {
+        const seed106 = defaultRequisitions().find((r) => Number(r.id) === 106);
+        if (seed106) {
+          list.push(seed106);
+          writeJson(STORAGE_KEYS.REQUISITIONS, list);
+        }
       }
     }
     return list;
@@ -1095,12 +1239,24 @@
 
     list.unshift(newReq);
     saveRequisitions(list);
-    addNotification({
-      targetRole: 'Department Head',
-      title: `New Requisition ${rfControlNo}`,
-      message: `${requestorName} (${department}) submitted FM-PUR-05 awaiting Department Head signature.`,
-      type: 'requisition',
-      ref: rfControlNo,
+    addNotification(
+      {
+        targetRole: 'Department Head',
+        title: `New Requisition ${rfControlNo}`,
+        message: `${requestorName} (${department}) submitted FM-PUR-05 awaiting Department Head signature.`,
+        type: 'requisition',
+        ref: rfControlNo,
+      },
+      { skipRemote: true }
+    );
+    apiPost('requisitions.php', {
+      action: 'create',
+      requestorName,
+      department,
+      purpose,
+      items: cleanItems,
+      signatureDataUrl,
+      submittedByRole,
     });
     return newReq;
   }
@@ -1156,23 +1312,38 @@
     }
 
     saveRequisitions(list);
-    addNotification({
-      targetRole: nextStage,
-      title: isFinal ? `${req.rf_control_no} Approved by GM` : `${req.rf_control_no} Signed (${roleKey})`,
-      message: isFinal
-        ? `${profile.fullName} signed Final Approval for ${req.rf_control_no}. Ready for BAC Canvassing.`
-        : `${profile.fullName} (${roleKey}) signed ${req.rf_control_no}. Forwarded to ${nextStage}.`,
-      type: 'signature',
-      ref: req.rf_control_no,
-    });
-    addNotification({
-      targetRole: 'Requestor',
-      title: isFinal ? `${req.rf_control_no} Ready for BAC` : `${req.rf_control_no} Signed by ${roleKey}`,
-      message: isFinal
-        ? `Your requisition ${req.rf_control_no} received General Manager final signature.`
-        : `Your requisition ${req.rf_control_no} was approved by ${profile.fullName} (${roleKey}).`,
-      type: 'signature',
-      ref: req.rf_control_no,
+    addNotification(
+      {
+        targetRole: nextStage,
+        title: isFinal ? `${req.rf_control_no} Approved by GM` : `${req.rf_control_no} Signed (${roleKey})`,
+        message: isFinal
+          ? `${profile.fullName} signed Final Approval for ${req.rf_control_no}. Ready for BAC Canvassing.`
+          : `${profile.fullName} (${roleKey}) signed ${req.rf_control_no}. Forwarded to ${nextStage}.`,
+        type: 'signature',
+        ref: req.rf_control_no,
+      },
+      { skipRemote: true }
+    );
+    addNotification(
+      {
+        targetRole: 'Requestor',
+        title: isFinal ? `${req.rf_control_no} Ready for BAC` : `${req.rf_control_no} Signed by ${roleKey}`,
+        message: isFinal
+          ? `Your requisition ${req.rf_control_no} received General Manager final signature.`
+          : `Your requisition ${req.rf_control_no} was approved by ${profile.fullName} (${roleKey}).`,
+        type: 'signature',
+        ref: req.rf_control_no,
+      },
+      { skipRemote: true }
+    );
+    apiPost('requisitions.php', {
+      action: 'approve',
+      reqId: req.id,
+      controlNo: req.rf_control_no,
+      roleKey,
+      signatureDataUrl,
+      remarks,
+      updatedItems,
     });
     return req;
   }
@@ -1211,12 +1382,134 @@
     req.current_stage = 'Returned to Requestor';
 
     saveRequisitions(list);
-    addNotification({
-      targetRole: 'Requestor',
-      title: `${req.rf_control_no} Disapproved / Returned`,
-      message: `${profile.fullName} (${roleKey}) returned ${req.rf_control_no}${remarks ? `: ${remarks}` : '.'}`,
-      type: 'warning',
-      ref: req.rf_control_no,
+    addNotification(
+      {
+        targetRole: 'Requestor',
+        title: `${req.rf_control_no} Disapproved / Returned`,
+        message: `${profile.fullName} (${roleKey}) returned ${req.rf_control_no}${remarks ? `: ${remarks}` : '.'}`,
+        type: 'warning',
+        ref: req.rf_control_no,
+      },
+      { skipRemote: true }
+    );
+    apiPost('requisitions.php', {
+      action: 'disapprove',
+      reqId: req.id,
+      controlNo: req.rf_control_no,
+      roleKey,
+      remarks,
+    });
+    return req;
+  }
+
+  function resubmitRequisition({ reqId, requestorName, department, purpose, items, signatureDataUrl }) {
+    const list = getRequisitions();
+    const req = list.find((r) => Number(r.id) === Number(reqId));
+    if (!req) return null;
+
+    const nowText = formatNow();
+    const profiles = getProfiles();
+    const cleanItems = (items || []).map((item) => ({
+      qty: Number(item.qty || 1),
+      unit: (item.unit || '').trim(),
+      description: (item.description || item.desc || '').trim(),
+      est_unit_cost: Number(item.est_unit_cost ?? item.cost ?? 0),
+      warehouse_inventory: '',
+      balance_for_purchase: '',
+      remarks: (item.remarks || '').trim(),
+    }));
+
+    req.date = formatDateOnly();
+    req.requestor = requestorName || req.requestor;
+    req.department = department || req.department;
+    req.purpose = purpose;
+    req.items = cleanItems;
+    req.current_stage = 'Department Head';
+    req.status = 'Pending Approval';
+    req.signatories = createEmptySignatories({
+      requested_by: {
+        name: req.requestor,
+        signature_data_url: signatureDataUrl,
+        signed_at: nowText,
+        status: 'signed',
+      },
+      recommending_approval: {
+        name: profiles['Department Head']?.fullName || 'Engr. Roberto Mendoza',
+      },
+      inventory_checked: {
+        name: profiles['Warehouse Section Head']?.fullName || 'Ramonito Villanueva',
+      },
+      budget_approved: {
+        name: profiles['Budget Officer']?.fullName || 'Elena Bautista',
+      },
+      checked_by: {
+        name: profiles['Auditor']?.fullName || 'Atty. Marco Navarro',
+      },
+      approved_by: {
+        name: profiles['General Manager']?.fullName || 'Dir. Arturo Villanueva',
+      },
+    });
+
+    req.approval_history = req.approval_history || [];
+    req.approval_history.push({
+      approverName: req.requestor,
+      role: 'Requestor',
+      slotKey: 'requested_by',
+      action: 'Revised & Resubmitted',
+      remarks: 'Updated items/purpose and re-signed FM-PUR-05 for Department Head review.',
+      timestamp: nowText,
+      signatureDataUrl,
+    });
+
+    saveRequisitions(list);
+    addNotification(
+      {
+        targetRole: 'Department Head',
+        title: `Resubmitted Requisition ${req.rf_control_no}`,
+        message: `${req.requestor} (${req.department}) revised and resubmitted ${req.rf_control_no} for Department Head approval.`,
+        type: 'requisition',
+        ref: req.rf_control_no,
+      },
+      { skipRemote: true }
+    );
+    apiPost('requisitions.php', {
+      action: 'resubmit',
+      reqId: req.id,
+      controlNo: req.rf_control_no,
+      requestorName: req.requestor,
+      department: req.department,
+      purpose,
+      items: cleanItems,
+      signatureDataUrl,
+    });
+    return req;
+  }
+
+  function cancelRequisition({ reqId, remarks = 'Withdrawn / cancelled by requestor.' }) {
+    const list = getRequisitions();
+    const req = list.find((r) => Number(r.id) === Number(reqId));
+    if (!req) return null;
+
+    const nowText = formatNow();
+    req.status = 'Cancelled';
+    req.current_stage = 'Cancelled by Requestor';
+    req.approval_history = req.approval_history || [];
+    req.approval_history.push({
+      approverName: req.requestor,
+      role: 'Requestor',
+      slotKey: null,
+      action: 'Cancelled / Withdrawn',
+      remarks: (remarks || '').trim() || 'Withdrawn / cancelled by requestor.',
+      timestamp: nowText,
+      signatureDataUrl: null,
+    });
+
+    saveRequisitions(list);
+    apiPost('requisitions.php', {
+      action: 'cancel',
+      reqId: req.id,
+      controlNo: req.rf_control_no,
+      remarks: (remarks || '').trim(),
     });
     return req;
   }
@@ -1247,12 +1540,24 @@
     };
     list.unshift(request);
     writeJson(STORAGE_KEYS.CHANGE_REQUESTS, list);
-    addNotification({
-      targetRole: 'Admin',
-      title: 'Signature Change Request',
-      message: `${request.approverName} (${request.role}) requested a specimen signature/name update.`,
-      type: 'signature',
-      ref: String(request.id),
+    addNotification(
+      {
+        targetRole: 'Admin',
+        title: 'Signature Change Request',
+        message: `${request.approverName} (${request.role}) requested a specimen signature/name update.`,
+        type: 'signature',
+        ref: String(request.id),
+      },
+      { skipRemote: true }
+    );
+    apiPost('signatures.php', {
+      action: 'submit_change',
+      roleKey,
+      approverName: request.approverName,
+      department: request.department,
+      proposedName: request.proposedName,
+      reason: request.reason,
+      proposedSignature,
     });
     return request;
   }
@@ -1278,13 +1583,17 @@
       });
 
       const nextName = req.proposedName ? req.proposedName : profile.fullName;
-      saveProfile(req.roleKey, {
-        fullName: nextName,
-        nameOverridden: Boolean(req.proposedName),
-        specimenSignature: req.proposedSignature,
-        registeredAt: formatNow(),
-        simulateFirstLogin: false,
-      });
+      saveProfile(
+        req.roleKey,
+        {
+          fullName: nextName,
+          nameOverridden: Boolean(req.proposedName),
+          specimenSignature: req.proposedSignature,
+          registeredAt: formatNow(),
+          simulateFirstLogin: false,
+        },
+        { skipRemote: true }
+      );
 
       history.unshift({
         id: Date.now() + 1,
@@ -1300,15 +1609,24 @@
       writeJson(STORAGE_KEYS.SIG_HISTORY, history);
     }
 
-    addNotification({
-      targetRole: req.roleKey,
-      title: `Signature Request ${decision === 'approve' ? 'Approved' : 'Rejected'}`,
-      message:
-        decision === 'approve'
-          ? `Administrator approved your specimen signature change request.`
-          : `Administrator rejected your specimen signature change request.`,
-      type: decision === 'approve' ? 'signature' : 'warning',
-      ref: String(req.id),
+    addNotification(
+      {
+        targetRole: req.roleKey,
+        title: `Signature Request ${decision === 'approve' ? 'Approved' : 'Rejected'}`,
+        message:
+          decision === 'approve'
+            ? `Administrator approved your specimen signature change request.`
+            : `Administrator rejected your specimen signature change request.`,
+        type: decision === 'approve' ? 'signature' : 'warning',
+        ref: String(req.id),
+      },
+      { skipRemote: true }
+    );
+
+    apiPost('signatures.php', {
+      action: 'review_change',
+      requestId,
+      decision,
     });
 
     return req;
@@ -1430,7 +1748,7 @@
     ];
   }
 
-  function addNotification({ targetRole = 'All', title, message, type = 'info', ref = '' }) {
+  function addNotification({ targetRole = 'All', title, message, type = 'info', ref = '' }, options = {}) {
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
     const entry = {
       id: Date.now() + Math.floor(Math.random() * 1000),
@@ -1445,6 +1763,9 @@
     list.unshift(entry);
     writeJson(STORAGE_KEYS.NOTIFICATIONS, list.slice(0, 50));
     global.LeyecoUserPopover?.refreshNotifications?.();
+    if (!options.skipRemote) {
+      apiPost('notifications.php', { action: 'add', targetRole, title, message, type, ref });
+    }
     return entry;
   }
 
@@ -1472,6 +1793,7 @@
       hit.read = true;
       if (!hit.readAt) hit.readAt = formatNow();
       writeJson(STORAGE_KEYS.NOTIFICATIONS, list);
+      apiPost('notifications.php', { action: 'mark_read', id: Number(id) });
     }
     return list;
   }
@@ -1486,6 +1808,7 @@
       }
     });
     writeJson(STORAGE_KEYS.NOTIFICATIONS, list);
+    apiPost('notifications.php', { action: 'mark_all_read', roleFilter });
     return list;
   }
 
@@ -1496,6 +1819,7 @@
       return !matchesRoleFilter(n, roleFilter);
     });
     writeJson(STORAGE_KEYS.NOTIFICATIONS, filtered);
+    apiPost('notifications.php', { action: 'clear_read', roleFilter });
     return filtered;
   }
 
@@ -1729,6 +2053,7 @@
     };
     aocs.unshift(existing);
     saveAocs(aocs);
+    apiPost('bac.php', { action: 'ensure_aoc', reqNo });
     return existing;
   }
 
@@ -1754,6 +2079,7 @@
     });
     aoc.updatedAt = formatNow();
     saveAocs(aocs);
+    apiPost('bac.php', { action: 'save_aoc', reqNo, aoc });
     return aoc;
   }
 
@@ -1778,6 +2104,7 @@
     }
     aoc.updatedAt = formatNow();
     saveAocs(aocs);
+    apiPost('bac.php', { action: 'add_supplier', reqNo, name: cleanName, contact, terms });
     return aoc;
   }
 
@@ -1790,6 +2117,7 @@
     aoc.quotations = (aoc.quotations || []).filter((q) => (q.supplier || '').trim().toLowerCase() !== norm);
     aoc.updatedAt = formatNow();
     saveAocs(aocs);
+    apiPost('bac.php', { action: 'remove_supplier', reqNo, supplierName });
     return aoc;
   }
 
@@ -1828,6 +2156,15 @@
     }
     aoc.updatedAt = formatNow();
     saveAocs(aocs);
+
+    const timerKey = `${reqNo}::${itemIndex}::${supName.toLowerCase()}`;
+    if (quoteCellTimers[timerKey]) clearTimeout(quoteCellTimers[timerKey]);
+    const snapshot = JSON.parse(JSON.stringify(aoc));
+    quoteCellTimers[timerKey] = setTimeout(() => {
+      delete quoteCellTimers[timerKey];
+      apiPost('bac.php', { action: 'save_aoc', reqNo, aoc: snapshot });
+    }, 260);
+
     return aoc;
   }
 
@@ -1835,14 +2172,18 @@
     const aocs = getAocs();
     const aoc = aocs.find((a) => a.reqNo === reqNo);
     if (!aoc) return null;
+    let winningSupplier = '';
     aoc.quotations = aoc.quotations.map((q) => {
       if (Number(q.itemIndex) === Number(itemIndex)) {
-        return Object.assign({}, q, { isWinner: Number(q.id) === Number(quoteId) });
+        const win = Number(q.id) === Number(quoteId);
+        if (win) winningSupplier = q.supplier || '';
+        return Object.assign({}, q, { isWinner: win });
       }
       return q;
     });
     aoc.updatedAt = formatNow();
     saveAocs(aocs);
+    apiPost('bac.php', { action: 'select_winner', reqNo, quoteId, itemIndex, supplier: winningSupplier });
     return aoc;
   }
 
@@ -1861,13 +2202,17 @@
       timestamp: formatNow(),
     });
     saveAocs(aocs);
-    addNotification({
-      targetRole: 'BAC Member',
-      title: `AOC Submitted: ${reqNo}`,
-      message: `Abstract of Canvass for ${reqNo} (${aoc.department}) submitted to BAC Committee for review & signing.`,
-      type: 'aoc',
-      ref: reqNo,
-    });
+    addNotification(
+      {
+        targetRole: 'BAC Member',
+        title: `AOC Submitted: ${reqNo}`,
+        message: `Abstract of Canvass for ${reqNo} (${aoc.department}) submitted to BAC Committee for review & signing.`,
+        type: 'aoc',
+        ref: reqNo,
+      },
+      { skipRemote: true }
+    );
+    apiPost('bac.php', { action: 'submit_for_approval', reqNo });
     return aoc;
   }
 
@@ -1888,13 +2233,17 @@
       timestamp: formatNow(),
     });
     saveAocs(aocs);
-    addNotification({
-      targetRole: 'BAC Secretary',
-      title: `AOC Returned for Recanvass: ${reqNo}`,
-      message: `${signerName || 'BAC Committee'} returned ${reqNo} AOC: ${cleanRemarks}`,
-      type: 'warning',
-      ref: reqNo,
-    });
+    addNotification(
+      {
+        targetRole: 'BAC Secretary',
+        title: `AOC Returned for Recanvass: ${reqNo}`,
+        message: `${signerName || 'BAC Committee'} returned ${reqNo} AOC: ${cleanRemarks}`,
+        type: 'warning',
+        ref: reqNo,
+      },
+      { skipRemote: true }
+    );
+    apiPost('bac.php', { action: 'return_recanvass', reqNo, signerName, roleKey, remarks: cleanRemarks });
     return aoc;
   }
 
@@ -2006,21 +2355,36 @@
         hitReq.current_stage = 'Procurement PO';
         saveRequisitions(reqs);
       }
-      addNotification({
-        targetRole: 'Purchaser',
-        title: `AOC Finalized: ${reqNo}`,
-        message: `All ${totalReq}/${totalReq} BAC Committee signatures complete for ${reqNo}. Generate Purchase Order(s) now.`,
-        type: 'aoc',
-        ref: reqNo,
-      });
-      addNotification({
-        targetRole: 'Requestor',
-        title: `AOC Approved for ${reqNo}`,
-        message: `Winning suppliers finalized for ${reqNo}; forwarded to Procurement for PO issuance.`,
-        type: 'signature',
-        ref: reqNo,
-      });
+      addNotification(
+        {
+          targetRole: 'Purchaser',
+          title: `AOC Finalized: ${reqNo}`,
+          message: `All ${totalReq}/${totalReq} BAC Committee signatures complete for ${reqNo}. Generate Purchase Order(s) now.`,
+          type: 'aoc',
+          ref: reqNo,
+        },
+        { skipRemote: true }
+      );
+      addNotification(
+        {
+          targetRole: 'Requestor',
+          title: `AOC Approved for ${reqNo}`,
+          message: `Winning suppliers finalized for ${reqNo}; forwarded to Procurement for PO issuance.`,
+          type: 'signature',
+          ref: reqNo,
+        },
+        { skipRemote: true }
+      );
     }
+
+    apiPost('bac.php', {
+      action: 'sign_committee',
+      reqNo,
+      slotIndex,
+      signerName,
+      signerRole,
+      signatureDataUrl,
+    });
 
     return aoc;
   }
@@ -2135,21 +2499,44 @@
       saveRequisitions(reqs);
     }
 
-    addNotification({
-      targetRole: 'Warehouse Head',
-      title: `Purchase Order Issued: ${item.poNo}`,
-      message: `${item.poNo} (${item.reqNo}) issued to ${item.supplier}. Prepare for delivery logging.`,
-      type: 'delivery',
-      ref: item.poNo,
-    });
-    addNotification({
-      targetRole: 'Requestor',
-      title: `PO Issued: ${item.poNo}`,
-      message: `Procurement issued ${item.poNo} for ${item.reqNo} (${item.supplier}).`,
-      type: 'info',
-      ref: item.poNo,
+    addNotification(
+      {
+        targetRole: 'Warehouse Head',
+        title: `Purchase Order Issued: ${item.poNo}`,
+        message: `${item.poNo} (${item.reqNo}) issued to ${item.supplier}. Prepare for delivery logging.`,
+        type: 'delivery',
+        ref: item.poNo,
+      },
+      { skipRemote: true }
+    );
+    addNotification(
+      {
+        targetRole: 'Requestor',
+        title: `PO Issued: ${item.poNo}`,
+        message: `Procurement issued ${item.poNo} for ${item.reqNo} (${item.supplier}).`,
+        type: 'info',
+        ref: item.poNo,
+      },
+      { skipRemote: true }
+    );
+    apiPost('procurement.php', {
+      action: 'generate_po',
+      poAwardId: item.id,
+      reqNo: item.reqNo,
+      supplier: item.supplier,
+      customDetails,
     });
     return normalizePoRecord(item);
+  }
+
+  async function dispatchPurchaseOrderEmail(poId) {
+    const pos = getPurchaseOrders();
+    const item = pos.find((p) => Number(p.id) === Number(poId));
+    return apiPost('procurement.php', {
+      action: 'dispatch_po_email',
+      poId: item ? item.id : Number(poId),
+      poNo: item ? item.poNo : '',
+    });
   }
 
   function defaultArchiveRecords() {
@@ -2274,27 +2661,103 @@
       saveRequisitions(reqs);
     }
 
-    addNotification({
-      targetRole: 'Requestor',
-      title: `Delivery Completed: ${item.poNo}`,
-      message: `${item.poNo} (${item.reqNo}) received cleanly at Warehouse and moved to Archive.`,
-      type: 'delivery',
-      ref: item.reqNo,
-    });
-    addNotification({
-      targetRole: 'Purchaser',
-      title: `PO Delivered & Closed: ${item.poNo}`,
-      message: `${item.supplier} delivery for ${item.poNo} has been logged & archived by Warehouse.`,
-      type: 'delivery',
-      ref: item.poNo,
+    addNotification(
+      {
+        targetRole: 'Requestor',
+        title: `Delivery Completed: ${item.poNo}`,
+        message: `${item.poNo} (${item.reqNo}) received cleanly at Warehouse and moved to Archive.`,
+        type: 'delivery',
+        ref: item.reqNo,
+      },
+      { skipRemote: true }
+    );
+    addNotification(
+      {
+        targetRole: 'Purchaser',
+        title: `PO Delivered & Closed: ${item.poNo}`,
+        message: `${item.supplier} delivery for ${item.poNo} has been logged & archived by Warehouse.`,
+        type: 'delivery',
+        ref: item.poNo,
+      },
+      { skipRemote: true }
+    );
+    apiPost('warehouse.php', {
+      action: 'complete_delivery',
+      poId: item.id,
+      poNo: item.poNo,
+      receivedItems: item.receivedItems,
+      remarks: item.receivingRemarks,
+      receivedBy: receiverName,
     });
     return record;
   }
 
+  function logPartialDelivery({ poId, receivedItems, remarks, receivedBy }) {
+    const pos = getPurchaseOrders();
+    const item = pos.find((p) => Number(p.id) === Number(poId));
+    if (!item) return null;
+
+    const whProf = getProfile('Warehouse Head');
+    const receiverName = receivedBy || whProf?.fullName || 'Ramonito Villanueva';
+    const cleanRemarks = (remarks || '').trim() || 'Partial delivery logged; remaining items on backorder.';
+    const nowText = formatNow();
+
+    item.status = 'Partially Delivered';
+    item.receivedItems = receivedItems || item.items;
+    item.receivingRemarks = item.receivingRemarks
+      ? `${item.receivingRemarks} | [${nowText} • ${receiverName}] ${cleanRemarks}`
+      : `[${nowText} • ${receiverName}] ${cleanRemarks}`;
+    savePurchaseOrders(pos);
+
+    const reqs = getRequisitions();
+    const hitReq = reqs.find((r) => r.rf_control_no === item.reqNo);
+    if (hitReq && hitReq.status !== 'Completed') {
+      hitReq.current_stage = 'Warehouse Partial Delivery (Backorder)';
+      saveRequisitions(reqs);
+    }
+
+    const backorderCount = (item.receivedItems || []).filter(
+      (ri) => Number(ri.receivedQty ?? 0) < Number(ri.orderedQty ?? ri.qty ?? 0)
+    ).length;
+
+    addNotification(
+      {
+        targetRole: 'Purchaser',
+        title: `Partial Delivery Logged: ${item.poNo}`,
+        message: `${item.poNo} (${item.supplier}): partial receipt recorded by ${receiverName} (${backorderCount} item(s) still on backorder).`,
+        type: 'warning',
+        ref: item.poNo,
+      },
+      { skipRemote: true }
+    );
+    addNotification(
+      {
+        targetRole: 'Requestor',
+        title: `Partial Delivery: ${item.poNo}`,
+        message: `Warehouse logged a partial delivery for ${item.poNo} (${item.reqNo}). Remaining balance stays open for supplier backorder.`,
+        type: 'delivery',
+        ref: item.reqNo,
+      },
+      { skipRemote: true }
+    );
+
+    apiPost('warehouse.php', {
+      action: 'partial_delivery',
+      poId: item.id,
+      poNo: item.poNo,
+      receivedItems: item.receivedItems,
+      remarks: cleanRemarks,
+      receivedBy: receiverName,
+    });
+
+    return normalizePoRecord(item);
+  }
+
   /* --------------------------------------------------------------------------
-   * Cross-Tab Live Sync Subscription (`window` `storage` event)
+   * Cross-Tab & Server Sync Subscription (`window` `storage` + MySQL sync)
    * ----------------------------------------------------------------------- */
   function subscribeToStorage(callback) {
+    inTabSubscribers.add(callback);
     const watched = new Set(Object.values(STORAGE_KEYS));
     const handler = (event) => {
       if (!event.key || watched.has(event.key)) {
@@ -2302,8 +2765,21 @@
       }
     };
     window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
+    return () => {
+      inTabSubscribers.delete(callback);
+      window.removeEventListener('storage', handler);
+    };
   }
+
+  // Initial background pull from MySQL state + focus refresh
+  syncFromServer();
+  window.addEventListener('focus', () => {
+    const now = Date.now();
+    if (now - lastFocusSyncAt > 4000) {
+      lastFocusSyncAt = now;
+      syncFromServer();
+    }
+  });
 
   /* --------------------------------------------------------------------------
    * HTML5 <canvas> Signature Pad (Mouse, Touch & Stylus — Transparent PNG Export)
@@ -2422,6 +2898,8 @@
     createRequisition,
     approveAndSignRequisition,
     disapproveRequisition,
+    resubmitRequisition,
+    cancelRequisition,
     getChangeRequests,
     submitChangeRequest,
     reviewChangeRequest,
@@ -2445,10 +2923,13 @@
     getPurchaseOrders,
     savePurchaseOrders,
     generatePurchaseOrder,
+    dispatchPurchaseOrderEmail,
     getArchiveRecords,
     saveArchiveRecords,
     completeDeliveryAndArchive,
+    logPartialDelivery,
     subscribeToStorage,
+    syncFromServer,
     createSignaturePad,
   };
 

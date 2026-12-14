@@ -16,7 +16,7 @@
 
   <header class="topbar no-print">
     <div class="brand">
-      <div class="brand-badge">LY</div>
+      <div class="brand-badge"><img src="../../assets/leyeco-logo.svg" alt="LEYECO III" /></div>
       <div class="brand-title">LEYECO III</div>
     </div>
 
@@ -128,7 +128,8 @@
                 <tr>
                   <th>Item Description</th>
                   <th>Ordered Qty</th>
-                  <th>Received Qty</th>
+                  <th>Cumulative Received Qty</th>
+                  <th>Variance / Status</th>
                   <th>Check Match</th>
                 </tr>
               </thead>
@@ -138,10 +139,11 @@
 
           <div class="field-group remarks-box">
             <label for="deliveryRemarks">Delivery Receipt &amp; Verification Remarks</label>
-            <input type="text" id="deliveryRemarks" placeholder="e.g., Complete delivery in good condition, DR #4412" />
+            <input type="text" id="deliveryRemarks" placeholder="e.g., DR #4412 — Complete or Partial receipt notes..." />
           </div>
 
           <div class="decision-actions">
+            <button type="button" id="partialDeliveryBtn" class="ghost-3d-btn">Log Partial Delivery (Backorder)</button>
             <button type="button" id="completeDeliveryBtn" class="primary-3d-btn">Mark Completed &amp; Move to Archive</button>
           </div>
         </div>

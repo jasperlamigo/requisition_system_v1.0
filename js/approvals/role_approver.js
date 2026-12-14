@@ -16,7 +16,10 @@
   // DOM References
   const themeToggle = document.getElementById('themeToggle');
   const settingsThemeToggle = document.getElementById('settingsThemeToggle');
-  const simulateFirstLoginBtn = document.getElementById('simulateFirstLoginBtn');
+  // Developer-only toggle: visible only when the page is opened with ?dev=1
+  const DEV_MODE = new URLSearchParams(window.location.search).get('dev') === '1';
+  const simulateFirstLoginBtn = DEV_MODE ? document.getElementById('simulateFirstLoginBtn') : null;
+  if (!DEV_MODE) document.getElementById('simulateFirstLoginBtn')?.remove();
   const approverChipName = document.getElementById('approverChipName');
   const approverBanner = document.getElementById('approverBanner');
   const pendingQueueCount = document.getElementById('pendingQueueCount');
@@ -133,11 +136,7 @@
 
   const openInlineSigChangeBtn = document.getElementById('openInlineSigChangeBtn');
   const myChangeRequestsBody = document.getElementById('myChangeRequestsBody');
-  const deleteAccountBtn = document.getElementById('deleteAccountBtn');
 
-  const deleteAccountModal = document.getElementById('deleteAccountModal');
-  const cancelDeleteAccBtn = document.getElementById('cancelDeleteAccBtn');
-  const confirmDeleteAccBtn = document.getElementById('confirmDeleteAccBtn');
 
   let selectedReqId = null;
   let draftWarehouseItems = null;
@@ -304,7 +303,7 @@
       openFirstLoginModalIfNeeded();
       showBanner(
         approverBanner,
-        'First-Login Simulation enabled. Mangyaring i-register muna ang iyong official specimen signature.'
+        'First-Login Simulation enabled. Please register your official specimen signature first.'
       );
     } else {
       firstLoginModal?.classList.add('hidden');
@@ -321,7 +320,7 @@
     if (!firstLoginPad || firstLoginPad.isEmpty()) {
       showBanner(
         firstLoginMessage,
-        'Mangyaring pumirma muna sa canvas bago i-register ang specimen signature.',
+        'Please sign on the canvas before registering your specimen signature.',
         true
       );
       return;
@@ -333,7 +332,7 @@
     refreshProfileUI();
     showBanner(
       approverBanner,
-      'Official specimen signature registered! Maaari ka nang mag-Approve & Sign sa FM-PUR-05.'
+      'Official specimen signature registered! You can now Approve & Sign on FM-PUR-05.'
     );
   });
 
@@ -800,15 +799,22 @@
   /* --------------------------------------------------------------------------
    * Approver Create Requisition (FM-PUR-05 Submission Under Same Account)
    * ----------------------------------------------------------------------- */
-  function createApproverItemRow() {
+  let editingOwnReqId = null;
+
+  function createApproverItemRow(initial = null) {
     const tr = document.createElement('tr');
     tr.className = 'item-row';
+    const desc = initial ? escapeHtml(initial.description || initial.desc || '') : '';
+    const unit = initial ? escapeHtml(initial.unit || '') : '';
+    const qty = initial ? Number(initial.qty || 1) : 1;
+    const cost = initial ? Number(initial.est_unit_cost ?? initial.cost ?? 0).toFixed(2) : '0.00';
+    const rem = initial ? escapeHtml(initial.remarks || '') : '';
     tr.innerHTML = `
-      <td><input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Conductor Wire" required /></td>
-      <td><input type="text" class="item-unit" placeholder="ream / pc / box" required /></td>
-      <td><input type="number" class="item-qty" min="1" value="1" required /></td>
-      <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
-      <td><input type="text" class="item-remarks" placeholder="Optional note" /></td>
+      <td><input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Conductor Wire" value="${desc}" required /></td>
+      <td><input type="text" class="item-unit" placeholder="ream / pc / box" value="${unit}" required /></td>
+      <td><input type="number" class="item-qty" min="1" value="${qty}" required /></td>
+      <td><input type="number" class="item-cost" min="0" step="0.01" value="${cost}" required /></td>
+      <td><input type="text" class="item-remarks" placeholder="Optional note" value="${rem}" /></td>
       <td class="item-subtotal">&#8369;0.00</td>
       <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -830,6 +836,10 @@
   }
 
   function resetApproverReqForm() {
+    editingOwnReqId = null;
+    const submitBtn = approverReqForm?.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = 'Sign & Submit Requisition';
+    if (approverResetFormBtn) approverResetFormBtn.textContent = 'Clear Form';
     approverReqForm?.reset();
     syncCreateFormIdentity(true);
     if (approverItemsBody) {
@@ -838,6 +848,34 @@
     }
     recalcApproverTotals();
     approverReqSigPad?.clear();
+  }
+
+  function startApproverEditOwnReq(reqId) {
+    const req = Store.getRequisitionById(reqId);
+    if (!req) return;
+    editingOwnReqId = req.id;
+    switchView('create');
+
+    if (approverReqName) approverReqName.value = req.requestor || '';
+    if (approverReqDept) approverReqDept.value = req.department || '';
+    if (approverReqPurpose) approverReqPurpose.value = req.purpose || '';
+
+    if (approverItemsBody) {
+      approverItemsBody.innerHTML = '';
+      const src = Array.isArray(req.items) && req.items.length ? req.items : [null];
+      src.forEach((it) => approverItemsBody.appendChild(createApproverItemRow(it)));
+    }
+    recalcApproverTotals();
+    approverReqSigPad?.clear();
+
+    const submitBtn = approverReqForm?.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = `Re-Sign & Resubmit ${req.rf_control_no}`;
+    if (approverResetFormBtn) approverResetFormBtn.textContent = 'Cancel Edit';
+
+    showBanner(
+      approverReqBanner,
+      `Editing ${req.rf_control_no} (${req.status}). Revise details, affix a fresh signature, and resubmit.`
+    );
   }
 
   approverAddItemBtn?.addEventListener('click', () => {
@@ -915,6 +953,28 @@
       return;
     }
 
+    if (editingOwnReqId && Store.resubmitRequisition) {
+      const updated = Store.resubmitRequisition({
+        reqId: editingOwnReqId,
+        requestorName,
+        department,
+        purpose,
+        items,
+        signatureDataUrl: approverReqSigPad.toDataURL(),
+      });
+      resetApproverReqForm();
+      renderTables();
+      renderAllHistoryViews();
+      if (updated) {
+        openFmPreviewModal(updated);
+        showBanner(
+          approverReqBanner,
+          `${updated.rf_control_no} revised, re-signed, and resubmitted to Department Head!`
+        );
+      }
+      return;
+    }
+
     const created = Store.createRequisition({
       requestorName,
       department,
@@ -965,8 +1025,8 @@
 
   function classifyReqStatus(status = '') {
     const lower = String(status).toLowerCase();
-    if (lower.includes('disapproved') || lower.includes('returned')) return 'returned';
-    if (lower.includes('approved') || lower.includes('bac') || lower.includes('ready')) return 'approved';
+    if (lower.includes('disapproved') || lower.includes('returned') || lower.includes('cancelled')) return 'returned';
+    if (lower.includes('approved') || lower.includes('bac') || lower.includes('ready') || lower.includes('completed')) return 'approved';
     return 'pending';
   }
 
@@ -1013,6 +1073,9 @@
         const bucket = classifyReqStatus(r.status);
         const pillClass = bucket === 'approved' ? 'approved' : bucket === 'returned' ? 'returned' : '';
 
+        const canResubmit = r.status === 'Returned' || r.status === 'Disapproved' || r.status === 'Cancelled';
+        const canCancel = r.status === 'Pending Approval' || r.status === 'Returned' || r.status === 'Disapproved';
+
         return `
           <tr>
             <td>
@@ -1030,7 +1093,19 @@
               <span class="sig-progress-text">${signedCount} / 6 signed on FM-PUR-05</span>
             </td>
             <td>
-              <button type="button" class="btn-inspect" data-preview-fm-id="${r.id}">View Official Form (FM-PUR-05)</button>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-inspect" data-preview-fm-id="${r.id}">View FM-PUR-05</button>
+                ${
+                  canResubmit
+                    ? `<button type="button" class="primary-3d-btn" data-approver-edit-req="${r.id}">Edit &amp; Resubmit</button>`
+                    : ''
+                }
+                ${
+                  canCancel
+                    ? `<button type="button" class="danger-3d-btn" data-approver-cancel-req="${r.id}">Cancel</button>`
+                    : ''
+                }
+              </div>
             </td>
           </tr>`;
       })
@@ -1076,6 +1151,27 @@
   }
 
   document.addEventListener('click', (e) => {
+    const editOwnBtn = e.target.closest('[data-approver-edit-req]');
+    if (editOwnBtn) {
+      startApproverEditOwnReq(Number(editOwnBtn.dataset.approverEditReq));
+      return;
+    }
+
+    const cancelOwnBtn = e.target.closest('[data-approver-cancel-req]');
+    if (cancelOwnBtn) {
+      const targetId = Number(cancelOwnBtn.dataset.approverCancelReq);
+      const cancelled = Store.cancelRequisition?.({
+        reqId: targetId,
+        remarks: `Cancelled by ${ROLE} via Approver Self-Service.`,
+      });
+      if (cancelled) {
+        renderTables();
+        renderAllHistoryViews();
+        showBanner(approverBanner, `Requisition ${cancelled.rf_control_no} has been cancelled.`);
+      }
+      return;
+    }
+
     const previewBtn = e.target.closest('[data-preview-fm-id]');
     if (!previewBtn) return;
     const id = Number(previewBtn.dataset.previewFmId);
@@ -1121,7 +1217,7 @@
     if (!comment) {
       showBanner(
         approverBanner,
-        'Kailangan ng comment/remark bago i-Disapprove at ibalik sa requestor.',
+        'A comment/remark is required before disapproving and returning the requisition to the requestor.',
         true
       );
       decisionComment?.focus();
@@ -1153,7 +1249,7 @@
     if (openFirstLoginModalIfNeeded()) {
       showBanner(
         approverBanner,
-        'I-register muna ang iyong official specimen signature bago mag-Approve & Sign.',
+        'Please register your official specimen signature before using Approve & Sign.',
         true
       );
       return;
@@ -1201,7 +1297,7 @@
   confirmLiveSigBtn?.addEventListener('click', () => {
     if (!selectedReqId) return;
     if (!liveSignPad || liveSignPad.isEmpty()) {
-      showBanner(liveSignMessage, 'Mangyaring pumirma muna sa pad bago i-confirm ang approval.', true);
+      showBanner(liveSignMessage, 'Please sign on the pad before confirming the approval.', true);
       return;
     }
 
@@ -1222,7 +1318,7 @@
 
     showBanner(
       approverBanner,
-      `${updated.rf_control_no} na-sign na sa FM-PUR-05 at ipinadala sa ${updated.current_stage}! Makikita na ang iyong pirma sa itaas ng iyong pangalan sa form.`
+      `${updated.rf_control_no} signed on FM-PUR-05 and forwarded to ${updated.current_stage}! Your signature now appears above your name on the form.`
     );
   });
 
@@ -1267,23 +1363,11 @@
   window.addEventListener('leyeco:sig-request-submitted', renderMyChangeRequests);
 
   /* --------------------------------------------------------------------------
-   * Logout & Delete Account
+   * Logout & Global Modal Escape Handling (Delete Account lives in the topbar Settings modal)
    * ----------------------------------------------------------------------- */
   logoutBtn?.addEventListener('click', () => {
     localStorage.removeItem(Store.STORAGE_KEYS.CURRENT_USER);
     window.location.href = '../auth/index.html';
-  });
-
-  deleteAccountBtn?.addEventListener('click', () => {
-    deleteAccountModal?.classList.remove('hidden');
-  });
-
-  cancelDeleteAccBtn?.addEventListener('click', () => {
-    deleteAccountModal?.classList.add('hidden');
-  });
-
-  bindSafeBackdropClose(deleteAccountModal, () => {
-    deleteAccountModal?.classList.add('hidden');
   });
 
   document.addEventListener('keydown', (e) => {
@@ -1292,20 +1376,9 @@
       closeFirstLoginModal();
     } else if (liveSignModal && !liveSignModal.classList.contains('hidden')) {
       liveSignModal.classList.add('hidden');
-    } else if (deleteAccountModal && !deleteAccountModal.classList.contains('hidden')) {
-      deleteAccountModal.classList.add('hidden');
     } else if (fmPreviewModal && !fmPreviewModal.classList.contains('hidden')) {
       fmPreviewModal.classList.add('hidden');
     }
-  });
-
-  confirmDeleteAccBtn?.addEventListener('click', () => {
-    const profiles = Store.getProfiles();
-    delete profiles[ROLE];
-    localStorage.setItem(Store.STORAGE_KEYS.USERS_SIGNATURES, JSON.stringify(profiles));
-    localStorage.removeItem(Store.STORAGE_KEYS.CURRENT_USER);
-    deleteAccountModal?.classList.add('hidden');
-    window.location.href = '../auth/index.html';
   });
 
   /* --------------------------------------------------------------------------

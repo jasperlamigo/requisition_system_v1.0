@@ -1,0 +1,3 @@
+[2026-12-14 08:37:29] TO=maria@leyeco.com | CODE=185655 | EXPIRES=2026-12-14 08:52:27 | SMTP_SENT=local_outbox
+[2026-12-14 08:37:31] TO=maria@leyeco.com | CODE=380593 | EXPIRES=2026-12-14 08:52:29 | SMTP_SENT=local_outbox
+[2026-12-14 08:58:00] PO_DISPATCH=PO-2026-001 | SUPPLIER=Eastern Visayas Office Mart | CONTACT=Justice Romualdez St., Tacloban City • (053) 321-7710 | TOTAL=PHP 14,700.00 | SMTP_SENT=logged_outbox

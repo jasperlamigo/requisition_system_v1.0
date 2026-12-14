@@ -45,6 +45,10 @@
   let activeView = 'create';
   let lastNonMenuView = 'create';
   let activeModalReqId = null;
+  let activeModalControlNo = null;
+  let editingReqId = null;
+  const createFormTitleEl = document.querySelector('#createRequisitionSection .panel-head h2');
+  const submitReqBtn = requisitionForm?.querySelector('button[type="submit"]');
 
   const VIEW_META = {
     create: {
@@ -137,7 +141,7 @@
 
   function classifyStatus(status) {
     if (status === 'Approved' || status === 'Completed') return 'approved';
-    if (status === 'Returned' || status === 'Disapproved') return 'returned';
+    if (status === 'Returned' || status === 'Disapproved' || status === 'Cancelled') return 'returned';
     return 'pending';
   }
 
@@ -193,15 +197,20 @@
     return grandTotal;
   }
 
-  function createItemRow() {
+  function createItemRow(initial = null) {
     const tr = document.createElement('tr');
     tr.className = 'item-row';
+    const desc = initial ? escapeHtml(initial.description || initial.desc || '') : '';
+    const unit = initial ? escapeHtml(initial.unit || '') : '';
+    const qty = initial ? Number(initial.qty || 1) : 1;
+    const cost = initial ? Number(initial.est_unit_cost ?? initial.cost ?? 0).toFixed(2) : '0.00';
+    const rem = initial ? escapeHtml(initial.remarks || '') : '';
     tr.innerHTML = `
-      <td><input type="text" class="item-desc" placeholder="Item description / specs" required /></td>
-      <td><input type="text" class="item-unit" placeholder="unit" required /></td>
-      <td><input type="number" class="item-qty" min="1" value="1" required /></td>
-      <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
-      <td><input type="text" class="item-remarks" placeholder="Optional note" /></td>
+      <td><input type="text" class="item-desc" placeholder="Item description / specs" value="${desc}" required /></td>
+      <td><input type="text" class="item-unit" placeholder="unit" value="${unit}" required /></td>
+      <td><input type="number" class="item-qty" min="1" value="${qty}" required /></td>
+      <td><input type="number" class="item-cost" min="0" step="0.01" value="${cost}" required /></td>
+      <td><input type="text" class="item-remarks" placeholder="Optional note" value="${rem}" /></td>
       <td class="item-subtotal">₱0.00</td>
       <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -233,7 +242,60 @@
     requestorSigPad?.clear();
   });
 
+  function resetEditModeUI() {
+    editingReqId = null;
+    if (createFormTitleEl) {
+      createFormTitleEl.textContent = 'Create Official Requisition Form (FM-PUR-05)';
+    }
+    if (submitReqBtn) {
+      submitReqBtn.textContent = 'Sign & Submit Requisition';
+    }
+    if (clearFormBtn) {
+      clearFormBtn.textContent = 'Clear Form';
+    }
+  }
+
+  function startEditReturnedRequisition(reqId) {
+    const req = Store.getRequisitionById(reqId);
+    if (!req) return;
+
+    editingReqId = req.id;
+    setActiveView('create');
+
+    if (reqRequestorNameInput) reqRequestorNameInput.value = req.requestor || '';
+    const deptEl = document.getElementById('reqDepartment');
+    if (deptEl) deptEl.value = req.department || '';
+    const purpEl = document.getElementById('reqPurpose');
+    if (purpEl) purpEl.value = req.purpose || '';
+
+    if (itemsTableBody) {
+      itemsTableBody.innerHTML = '';
+      const srcItems = Array.isArray(req.items) && req.items.length ? req.items : [null];
+      srcItems.forEach((it) => itemsTableBody.appendChild(createItemRow(it)));
+    }
+    requestorSigPad?.clear();
+    recalculateTotals();
+
+    if (createFormTitleEl) {
+      createFormTitleEl.textContent = `Revise & Resubmit Requisition (${req.rf_control_no})`;
+    }
+    if (submitReqBtn) {
+      submitReqBtn.textContent = `Re-Sign & Resubmit ${req.rf_control_no}`;
+    }
+    if (clearFormBtn) {
+      clearFormBtn.textContent = 'Cancel Edit';
+    }
+
+    showBanner(
+      reqBanner,
+      `Editing ${req.rf_control_no} (${req.status}). Update items or purpose, affix a fresh e-signature below, and resubmit — or click Cancel Edit.`
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   clearFormBtn?.addEventListener('click', () => {
+    const wasEditing = Boolean(editingReqId);
+    resetEditModeUI();
     requisitionForm?.reset();
     loadCurrentRequestorIdentity();
     if (itemsTableBody) {
@@ -242,6 +304,9 @@
     }
     requestorSigPad?.clear();
     recalculateTotals();
+    if (wasEditing) {
+      reqBanner?.classList.add('hidden');
+    }
   });
 
   /* --------------------------------------------------------------------------
@@ -297,6 +362,9 @@
         const bucketKey = classifyStatus(r.status);
         const pillClass = bucketKey === 'approved' ? 'approved' : bucketKey === 'returned' ? 'returned' : '';
 
+        const canResubmit = r.status === 'Returned' || r.status === 'Disapproved' || r.status === 'Cancelled';
+        const canCancel = r.status === 'Pending Approval' || r.status === 'Returned' || r.status === 'Disapproved';
+
         return `
           <tr>
             <td>
@@ -314,9 +382,21 @@
               <span class="sig-progress-text">${signedCount} / 6 signed on FM-PUR-05</span>
             </td>
             <td>
-              <button type="button" class="ghost-3d-btn" data-open-fm-id="${r.id}">
-                View Official Form (FM-PUR-05)
-              </button>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="ghost-3d-btn" data-open-fm-id="${r.id}">
+                  View FM-PUR-05
+                </button>
+                ${
+                  canResubmit
+                    ? `<button type="button" class="primary-3d-btn" data-edit-req-id="${r.id}">Edit &amp; Resubmit</button>`
+                    : ''
+                }
+                ${
+                  canCancel
+                    ? `<button type="button" class="danger-3d-btn" data-cancel-req-id="${r.id}">Cancel</button>`
+                    : ''
+                }
+              </div>
             </td>
           </tr>`;
       })
@@ -324,10 +404,14 @@
   }
 
   function openFmModal(reqId) {
-    const req = Store.getRequisitionById(reqId);
+    let req = Store.getRequisitionById(reqId);
+    if (!req && activeModalControlNo) {
+      req = Store.getRequisitions().find((r) => r.rf_control_no === activeModalControlNo) || null;
+    }
     if (!req) return;
 
     activeModalReqId = req.id;
+    activeModalControlNo = req.rf_control_no;
     if (fmModalTitle) {
       fmModalTitle.textContent = `Official Requisition Form (FM-PUR-05) — ${req.rf_control_no}`;
     }
@@ -360,6 +444,28 @@
   }
 
   document.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-edit-req-id]');
+    if (editBtn) {
+      startEditReturnedRequisition(Number(editBtn.dataset.editReqId));
+      return;
+    }
+
+    const cancelBtn = e.target.closest('[data-cancel-req-id]');
+    if (cancelBtn) {
+      const targetId = Number(cancelBtn.dataset.cancelReqId);
+      const targetReq = Store.getRequisitionById(targetId);
+      if (!targetReq) return;
+      const cancelled = Store.cancelRequisition({
+        reqId: targetId,
+        remarks: 'Withdrawn / cancelled by requestor via Requestor Portal.',
+      });
+      if (cancelled) {
+        renderRequisitionsTable();
+        showBanner(reqBanner, `Requisition ${cancelled.rf_control_no} has been cancelled and withdrawn.`);
+      }
+      return;
+    }
+
     const btn = e.target.closest('[data-open-fm-id]');
     if (!btn) return;
     openFmModal(Number(btn.dataset.openFmId));
@@ -404,12 +510,12 @@
     const purpose = (document.getElementById('reqPurpose')?.value || '').trim();
 
     if (!requestorName || !department || !purpose) {
-      showBanner(reqBanner, 'Kumpletuhin ang Requestor Name, Department, at Purpose bago mag-submit.', true);
+      showBanner(reqBanner, 'Please complete Requestor Name, Department, and Purpose before submitting.', true);
       return;
     }
 
     if (!requestorSigPad || requestorSigPad.isEmpty()) {
-      showBanner(reqBanner, 'Mangyaring pumirma muna sa Requested By Signature Pad bago i-submit ang FM-PUR-05.', true);
+      showBanner(reqBanner, 'Please sign on the Requested By Signature Pad before submitting FM-PUR-05.', true);
       requestorSigCanvas?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -427,7 +533,29 @@
     });
 
     if (!items.length) {
-      showBanner(reqBanner, 'Maglagay ng kahit isang item sa requisition form.', true);
+      showBanner(reqBanner, 'Add at least one item to the requisition form.', true);
+      return;
+    }
+
+    if (editingReqId && Store.resubmitRequisition) {
+      const updated = Store.resubmitRequisition({
+        reqId: editingReqId,
+        requestorName,
+        department,
+        purpose,
+        items,
+        signatureDataUrl: requestorSigPad.toDataURL(),
+      });
+      resetEditModeUI();
+      clearFormBtn?.click();
+      renderRequisitionsTable();
+      if (updated) {
+        showBanner(
+          reqBanner,
+          `Requisition ${updated.rf_control_no} revised, re-signed, and resubmitted to Department Head!`
+        );
+        openFmModal(updated.id);
+      }
       return;
     }
 
@@ -444,7 +572,7 @@
 
     showBanner(
       reqBanner,
-      `Requisition ${created.rf_control_no} na-submit na! Ang iyong pirma ay nakalagay na sa FM-PUR-05 at ipinadala sa Department Head.`
+      `Requisition ${created.rf_control_no} submitted! Your e-signature is placed on FM-PUR-05 and routed to Department Head.`
     );
 
     openFmModal(created.id);

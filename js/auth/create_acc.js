@@ -53,7 +53,9 @@ function showMessage(text, isError = false) {
 }
 
 function registerLocalAccount({ full_name, department, gender = "male", role = "", email, password }) {
-  const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || "[]");
+  const accounts = window.LeyecoAuthCrypto?.getLocalAccounts
+    ? window.LeyecoAuthCrypto.getLocalAccounts()
+    : JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || "[]");
   if (accounts.some((a) => (a.email || "").toLowerCase() === email.toLowerCase())) {
     return { ok: false, error: "An account with this email already exists." };
   }
@@ -62,14 +64,18 @@ function registerLocalAccount({ full_name, department, gender = "male", role = "
     id: Date.now(),
     full_name,
     email,
-    password,
+    password_hash: window.LeyecoAuthCrypto ? window.LeyecoAuthCrypto.hashPassword(email, password) : "",
     department,
     gender: gender === "female" ? "female" : "male",
     role: role || "",
     status: "pending",
     created_at: nowStr,
   });
-  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  if (window.LeyecoAuthCrypto?.saveLocalAccounts) {
+    window.LeyecoAuthCrypto.saveLocalAccounts(accounts);
+  } else {
+    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  }
 
   try {
     const notifKey = "leyeco_notifications_v1";
@@ -131,6 +137,7 @@ if (createAccForm) {
     try {
       const res = await fetch("../../php/auth/register.php", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: name,
@@ -146,10 +153,19 @@ if (createAccForm) {
       if (contentType.includes("application/json")) {
         const data = await res.json();
         if (!res.ok || !data.success) {
+          if (res.status >= 500) {
+            const localFallback = registerLocalAccount({ full_name: name, department, gender, role, email, password });
+            if (!localFallback.ok) {
+              showMessage(localFallback.error, true);
+              return;
+            }
+            showMessage(pendingMsg);
+            createAccForm.reset();
+            return;
+          }
           showMessage(data.error || "Registration failed.", true);
           return;
         }
-        registerLocalAccount({ full_name: name, department, gender, role, email, password });
         showMessage(data.message || pendingMsg);
         createAccForm.reset();
         return;

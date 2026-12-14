@@ -5,176 +5,14 @@ const themeLabel = document.getElementById("themeLabel");
 
 const ACCOUNTS_STORAGE_KEY = "leyeco_accounts_v1";
 
-const DEFAULT_VIEW_ACCOUNTS = [
-  {
-    id: 1,
-    full_name: "System Administrator",
-    email: "admin@leyeco.com",
-    password: "password",
-    department: "Administration",
-    gender: "male",
-    role: "Admin",
-    status: "active",
-    created_at: "2026-12-01 08:00:00",
-  },
-  {
-    id: 2,
-    full_name: "Juan Dela Cruz",
-    email: "juan@leyeco.com",
-    password: "password",
-    department: "Engineering",
-    gender: "male",
-    role: "Requestor",
-    status: "active",
-    created_at: "2026-12-01 08:05:00",
-  },
-  {
-    id: 3,
-    full_name: "Engr. Roberto Mendoza",
-    email: "depthead@leyeco.com",
-    password: "password",
-    department: "Engineering",
-    gender: "male",
-    role: "Department Head",
-    status: "active",
-    created_at: "2026-12-01 08:10:00",
-  },
-  {
-    id: 4,
-    full_name: "Ramonito Villanueva (Check)",
-    email: "warehousecheck@leyeco.com",
-    password: "password",
-    department: "Warehouse",
-    gender: "male",
-    role: "Warehouse Section Head",
-    status: "active",
-    created_at: "2026-12-01 08:15:00",
-  },
-  {
-    id: 5,
-    full_name: "Elena Bautista",
-    email: "budget@leyeco.com",
-    password: "password",
-    department: "Finance",
-    gender: "female",
-    role: "Budget Officer",
-    status: "active",
-    created_at: "2026-12-01 08:20:00",
-  },
-  {
-    id: 6,
-    full_name: "Atty. Marco Navarro",
-    email: "auditor@leyeco.com",
-    password: "password",
-    department: "Finance",
-    gender: "male",
-    role: "Auditor",
-    status: "active",
-    created_at: "2026-12-01 08:25:00",
-  },
-  {
-    id: 7,
-    full_name: "Dir. Arturo Villanueva",
-    email: "gm@leyeco.com",
-    password: "password",
-    department: "Administration",
-    gender: "male",
-    role: "General Manager",
-    status: "active",
-    created_at: "2026-12-01 08:30:00",
-  },
-  {
-    id: 8,
-    full_name: "Approvals Queue Supervisor",
-    email: "queue@leyeco.com",
-    password: "password",
-    department: "Administration",
-    gender: "female",
-    role: "Approvals Queue",
-    status: "active",
-    created_at: "2026-12-01 08:35:00",
-  },
-  {
-    id: 9,
-    full_name: "Clarissa Lim",
-    email: "bac@leyeco.com",
-    password: "password",
-    department: "BAC",
-    gender: "female",
-    role: "BAC Secretary",
-    status: "active",
-    created_at: "2026-12-01 08:40:00",
-  },
-  {
-    id: 10,
-    full_name: "Engr. Dennis Ramos",
-    email: "bacmember@leyeco.com",
-    password: "password",
-    department: "BAC",
-    gender: "male",
-    role: "BAC Member",
-    status: "active",
-    created_at: "2026-12-01 08:45:00",
-  },
-  {
-    id: 11,
-    full_name: "Lorna Mercado",
-    email: "purchaser@leyeco.com",
-    password: "password",
-    department: "Procurement",
-    gender: "female",
-    role: "Purchaser",
-    status: "active",
-    created_at: "2026-12-01 08:50:00",
-  },
-  {
-    id: 12,
-    full_name: "Ramonito Villanueva",
-    email: "warehouse@leyeco.com",
-    password: "password",
-    department: "Warehouse",
-    gender: "male",
-    role: "Warehouse Head",
-    status: "active",
-    created_at: "2026-12-01 08:55:00",
-  },
-  {
-    id: 13,
-    full_name: "Maria Santos",
-    email: "maria@leyeco.com",
-    password: "password",
-    department: "Finance",
-    gender: "female",
-    role: "Budget Officer",
-    status: "pending",
-    created_at: "2026-12-07 09:00:00",
-  },
-];
-
 function getLocalAccounts() {
+  if (window.LeyecoAuthCrypto?.getLocalAccounts) {
+    return window.LeyecoAuthCrypto.getLocalAccounts();
+  }
   try {
-    const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(DEFAULT_VIEW_ACCOUNTS));
-      return DEFAULT_VIEW_ACCOUNTS;
-    }
-    const parsed = JSON.parse(raw);
-    const existingEmails = new Set(parsed.map((a) => (a.email || "").toLowerCase()));
-    let changed = false;
-    DEFAULT_VIEW_ACCOUNTS.forEach((def) => {
-      const hit = parsed.find((a) => (a.email || "").toLowerCase() === def.email.toLowerCase());
-      if (!hit) {
-        parsed.push(def);
-        changed = true;
-      } else if (!hit.gender && def.gender) {
-        hit.gender = def.gender;
-        changed = true;
-      }
-    });
-    if (changed) localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(parsed));
-    return parsed;
+    return JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || "[]");
   } catch (e) {
-    return DEFAULT_VIEW_ACCOUNTS;
+    return [];
   }
 }
 
@@ -246,7 +84,12 @@ function getRedirectForRole(role) {
   if (normalized === "approvals queue") {
     return "../approvals/queue.html";
   }
-  if (normalized === "bac secretary" || normalized === "bac member") {
+  if (
+    normalized === "bac secretary" ||
+    normalized === "bac member" ||
+    normalized === "bac member 2" ||
+    normalized === "bac chairperson"
+  ) {
     return "../bac/canvassing.html";
   }
   if (normalized === "purchaser") {
@@ -306,18 +149,45 @@ function recordLoginHistory(user) {
 
 function completeLogin(user) {
   recordLoginHistory(user);
+  if (user.avatarDataUrl) {
+    try {
+      const avMap = JSON.parse(localStorage.getItem("leyeco_avatars_v1") || "{}");
+      if (user.email) avMap[`email:${user.email.toLowerCase()}`] = user.avatarDataUrl;
+      if (user.role) avMap[`role:${user.role.toLowerCase()}`] = user.avatarDataUrl;
+      localStorage.setItem("leyeco_avatars_v1", JSON.stringify(avMap));
+    } catch (e) {
+      // ignore
+    }
+  }
   localStorage.setItem("leyeco_current_user", JSON.stringify(user));
   const displayName = user.full_name || user.name || user.email;
   showAuthMessage(`Welcome, ${displayName} (${user.role}). Redirecting...`);
   setTimeout(() => {
-    window.location.href = getRedirectForRole(user.role);
-  }, 500);
+    window.location.href = user.redirect || getRedirectForRole(user.role);
+  }, 450);
 }
+
+// Show redirect prompt if redirected by Session Guard
+(function checkAuthGuardNotice() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const authReason = params.get("auth");
+    if (authReason === "required") {
+      showAuthMessage("Please sign in with an authorized account to access that portal.", true);
+    } else if (authReason === "expired") {
+      showAuthMessage("Your session expired or ended. Please sign in again.", true);
+    }
+  } catch (e) {
+    // ignore
+  }
+})();
 
 function tryLocalLogin(email, password) {
   const accounts = getLocalAccounts();
   const match = accounts.find(
-    (a) => (a.email || "").toLowerCase() === email.toLowerCase() && a.password === password
+    (a) =>
+      (a.email || "").toLowerCase() === email.toLowerCase() &&
+      Boolean(window.LeyecoAuthCrypto?.verifyPassword(a, password))
   );
   if (!match) {
     return { ok: false, error: "Invalid email or password." };
@@ -360,12 +230,40 @@ const openQuickViewBtn = document.getElementById("openQuickViewBtn");
 const closeQuickViewBtn = document.getElementById("closeQuickViewBtn");
 const demoAccountsGrid = document.getElementById("demoAccountsGrid");
 
-function renderQuickViewAccounts() {
+async function renderQuickViewAccounts() {
   if (!demoAccountsGrid) return;
-  const activeAccounts = getLocalAccounts().filter((a) => a.status === "active");
+
+  let activeAccounts = null;
+  try {
+    const res = await fetch("../../php/auth/login_history.php", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.accounts)) {
+        activeAccounts = data.accounts;
+      }
+    }
+  } catch (err) {
+    // Offline fallback below
+  }
+
+  if (!activeAccounts) {
+    activeAccounts = getLocalAccounts()
+      .filter((a) => a.status === "active")
+      .map((acc) =>
+        Object.assign({}, acc, {
+          history: getAccountLoginHistory(acc.email, acc.role).slice(0, 3),
+        })
+      );
+  }
+
   demoAccountsGrid.innerHTML = activeAccounts
     .map((acc) => {
-      const history = getAccountLoginHistory(acc.email, acc.role).slice(0, 3);
+      const history = (acc.history || getAccountLoginHistory(acc.email, acc.role)).slice(0, 3);
       const historyHtml = history
         .map(
           (entry) => `
@@ -453,6 +351,7 @@ if (loginForm) {
     try {
       const res = await fetch("../../php/auth/login.php", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
@@ -460,15 +359,20 @@ if (loginForm) {
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
         const data = await res.json();
-        if (res.ok && data.success) {
-          completeLogin(data.user);
+        if (res.ok && data.success && data.user) {
+          completeLogin(
+            Object.assign({}, data.user, {
+              authSource: "server",
+              redirect: data.redirect,
+            })
+          );
           return;
         }
-        // If server rejected because account isn't seeded into MySQL yet, check localStorage demo accounts
-        if (res.status === 401) {
+        // Only fall back to localStorage if server threw a 500 DB connection error
+        if (res.status >= 500) {
           const localAttempt = tryLocalLogin(email, password);
           if (localAttempt.ok) {
-            completeLogin(localAttempt.user);
+            completeLogin(Object.assign({}, localAttempt.user, { authSource: "local_offline" }));
             return;
           }
         }
@@ -476,17 +380,17 @@ if (loginForm) {
         return;
       }
 
-      // Non-JSON response (e.g., 404 or static server without PHP)
+      // Non-JSON response (static server without PHP)
       const localAttempt = tryLocalLogin(email, password);
       if (localAttempt.ok) {
-        completeLogin(localAttempt.user);
+        completeLogin(Object.assign({}, localAttempt.user, { authSource: "local_offline" }));
       } else {
         showAuthMessage(localAttempt.error, true);
       }
     } catch (err) {
       const localAttempt = tryLocalLogin(email, password);
       if (localAttempt.ok) {
-        completeLogin(localAttempt.user);
+        completeLogin(Object.assign({}, localAttempt.user, { authSource: "local_offline" }));
       } else {
         showAuthMessage(localAttempt.error, true);
       }
@@ -501,24 +405,92 @@ if (loginForm) {
 
 const socialModal = document.getElementById("socialModal");
 const socialModalTitle = document.getElementById("socialModalTitle");
+const socialModalMessage = document.getElementById("socialModalMessage");
+const socialAuthForm = document.getElementById("socialAuthForm");
 const cancelSocialBtn = document.getElementById("cancelSocialBtn");
 const confirmSocialBtn = document.getElementById("confirmSocialBtn");
 let selectedProvider = "Email Account";
 
+function showSocialModalMessage(text, isError = false) {
+  if (!socialModalMessage) return;
+  socialModalMessage.textContent = text;
+  socialModalMessage.style.borderColor = isError ? "#ef4444" : "var(--primary)";
+  socialModalMessage.style.background = isError
+    ? "rgba(239, 68, 68, 0.14)"
+    : "rgba(29, 78, 216, 0.12)";
+  socialModalMessage.classList.remove("hidden");
+}
+
+function hideSocialModalMessage() {
+  socialModalMessage?.classList.add("hidden");
+}
+
+function tryOfflineSocialAuth({ provider, email, password, fullName, department, gender }) {
+  const accounts = getLocalAccounts();
+  const existing = accounts.find((a) => (a.email || "").toLowerCase() === email.toLowerCase());
+
+  if (existing) {
+    if (!window.LeyecoAuthCrypto?.verifyPassword(existing, password)) {
+      return { ok: false, error: "Incorrect password for this existing LEYECO account." };
+    }
+    const check = tryLocalLogin(email, password);
+    if (!check.ok) return check;
+    return {
+      ok: true,
+      mode: "login",
+      user: Object.assign({}, check.user, { provider, authSource: "local_offline" }),
+    };
+  }
+
+  if (password.length < 6) {
+    return { ok: false, error: "Password must be at least 6 characters to register a new account." };
+  }
+  if (!fullName || !department) {
+    return {
+      ok: false,
+      error: "No existing account found for this email. Fill in Full Name and Department to submit for Administrator approval.",
+    };
+  }
+
+  const nowStr = new Date().toISOString().slice(0, 19).replace("T", " ");
+  accounts.push({
+    id: Date.now(),
+    full_name: fullName,
+    email,
+    password_hash: window.LeyecoAuthCrypto ? window.LeyecoAuthCrypto.hashPassword(email, password) : "",
+    department,
+    gender: gender === "female" ? "female" : "male",
+    role: "",
+    status: "pending",
+    created_at: nowStr,
+  });
+  window.LeyecoAuthCrypto?.saveLocalAccounts(accounts);
+
+  return {
+    ok: true,
+    mode: "registered_pending",
+    message: `Account submitted via ${provider} for ${fullName} (${department}). Status: Pending Admin Approval / Deactivated until an Administrator activates your account and assigns your role.`,
+  };
+}
+
 if (socialModal) {
   document.querySelectorAll(".social-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      selectedProvider = btn.dataset.provider;
+      selectedProvider = btn.dataset.provider || "Email Account";
       socialModalTitle.textContent = `Continue with ${selectedProvider}`;
+      hideSocialModalMessage();
       socialModal.classList.remove("hidden");
+      document.getElementById("socialEmail")?.focus();
     });
   });
 
-  cancelSocialBtn.addEventListener("click", () => {
+  cancelSocialBtn?.addEventListener("click", () => {
+    hideSocialModalMessage();
     socialModal.classList.add("hidden");
   });
 
   bindSafeBackdropClose(socialModal, () => {
+    hideSocialModalMessage();
     socialModal.classList.add("hidden");
   });
 
@@ -528,18 +500,143 @@ if (socialModal) {
       quickViewModal.classList.add("hidden");
     }
     if (socialModal && !socialModal.classList.contains("hidden")) {
+      hideSocialModalMessage();
       socialModal.classList.add("hidden");
     }
   });
 
-  confirmSocialBtn.addEventListener("click", () => {
-    const user = {
-      name: document.getElementById("socialName").value.trim() || "User",
-      department: document.getElementById("socialDept").value,
-      role: document.getElementById("socialRole").value,
-      provider: selectedProvider,
-    };
-    socialModal.classList.add("hidden");
-    completeLogin(user);
+  socialAuthForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideSocialModalMessage();
+
+    const email = (document.getElementById("socialEmail")?.value || "").trim();
+    const password = document.getElementById("socialPassword")?.value || "";
+    const fullName = (document.getElementById("socialName")?.value || "").trim();
+    const department = document.getElementById("socialDept")?.value || "Engineering";
+    const gender = document.getElementById("socialGender")?.value || "male";
+
+    if (!email || !password) {
+      showSocialModalMessage("Please enter both Email and Password.", true);
+      return;
+    }
+
+    if (confirmSocialBtn) {
+      confirmSocialBtn.disabled = true;
+      confirmSocialBtn.textContent = "Verifying...";
+    }
+
+    try {
+      const res = await fetch("../../php/auth/social_login.php", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: selectedProvider,
+          email,
+          password,
+          full_name: fullName,
+          department,
+          gender,
+        }),
+      });
+
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (data.mode === "login" && data.user) {
+            socialModal.classList.add("hidden");
+            socialAuthForm.reset();
+            completeLogin(
+              Object.assign({}, data.user, {
+                provider: selectedProvider,
+                authSource: "server",
+                redirect: data.redirect,
+              })
+            );
+            return;
+          }
+          if (data.mode === "registered_pending") {
+            socialModal.classList.add("hidden");
+            socialAuthForm.reset();
+            showAuthMessage(data.message);
+            return;
+          }
+        }
+
+        if (res.status >= 500) {
+          const fallback = tryOfflineSocialAuth({
+            provider: selectedProvider,
+            email,
+            password,
+            fullName,
+            department,
+            gender,
+          });
+          if (fallback.ok && fallback.mode === "login") {
+            socialModal.classList.add("hidden");
+            socialAuthForm.reset();
+            completeLogin(fallback.user);
+            return;
+          }
+          if (fallback.ok && fallback.mode === "registered_pending") {
+            socialModal.classList.add("hidden");
+            socialAuthForm.reset();
+            showAuthMessage(fallback.message);
+            return;
+          }
+          showSocialModalMessage(fallback.error || "Authentication failed.", true);
+          return;
+        }
+
+        showSocialModalMessage(data.error || "Provider sign-in failed.", true);
+        return;
+      }
+
+      const fallback = tryOfflineSocialAuth({
+        provider: selectedProvider,
+        email,
+        password,
+        fullName,
+        department,
+        gender,
+      });
+      if (!fallback.ok) {
+        showSocialModalMessage(fallback.error, true);
+        return;
+      }
+      socialModal.classList.add("hidden");
+      socialAuthForm.reset();
+      if (fallback.mode === "login") {
+        completeLogin(fallback.user);
+      } else {
+        showAuthMessage(fallback.message);
+      }
+    } catch (err) {
+      const fallback = tryOfflineSocialAuth({
+        provider: selectedProvider,
+        email,
+        password,
+        fullName,
+        department,
+        gender,
+      });
+      if (!fallback.ok) {
+        showSocialModalMessage(fallback.error, true);
+        return;
+      }
+      socialModal.classList.add("hidden");
+      socialAuthForm.reset();
+      if (fallback.mode === "login") {
+        completeLogin(fallback.user);
+      } else {
+        showAuthMessage(fallback.message);
+      }
+    } finally {
+      if (confirmSocialBtn) {
+        confirmSocialBtn.disabled = false;
+        confirmSocialBtn.textContent = "Continue →";
+      }
+    }
   });
 }

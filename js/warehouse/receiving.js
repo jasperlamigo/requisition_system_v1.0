@@ -100,7 +100,9 @@
   }
 
   function getIncomingOrders() {
-    return Store.getPurchaseOrders().filter((p) => p.status === 'PO Issued' && Boolean(p.poNo));
+    return Store.getPurchaseOrders().filter(
+      (p) => (p.status === 'PO Issued' || p.status === 'Partially Delivered') && Boolean(p.poNo)
+    );
   }
 
   function updateBadges() {
@@ -180,9 +182,15 @@
             </td>
             <td>${escapeHtml(po.department)}</td>
             <td>${(po.items || []).length} item(s)</td>
-            <td><span class="status-pill">Awaiting Delivery</span></td>
             <td>
-              <button type="button" class="primary-3d-btn" onclick="openInspection(${po.id})">Log Delivery</button>
+              <span class="status-pill ${po.status === 'Partially Delivered' ? 'warn' : ''}">${
+                po.status === 'Partially Delivered' ? 'Partially Delivered (Backorder)' : 'Awaiting Delivery'
+              }</span>
+            </td>
+            <td>
+              <button type="button" class="primary-3d-btn" onclick="openInspection(${po.id})">${
+                po.status === 'Partially Delivered' ? 'Update Backorder' : 'Log Delivery'
+              }</button>
             </td>
           </tr>`
       )
@@ -235,37 +243,83 @@
     if (deliveryRemarks) deliveryRemarks.value = '';
 
     if (inspectMetaStrip) {
+      const prevNotesHtml = po.receivingRemarks
+        ? `<div style="width:100%;margin-top:0.4rem;padding-top:0.35rem;border-top:1px dashed var(--border);font-size:0.76rem;color:var(--text-muted);"><strong>Partial Delivery Log:</strong> ${escapeHtml(po.receivingRemarks)}</div>`
+        : '';
       inspectMetaStrip.innerHTML = `
-        <div>
+        <div style="flex:1;">
           <strong>Supplier:</strong> ${escapeHtml(po.supplier)} &bull; <strong>Dept:</strong> ${escapeHtml(po.department)}
           <div style="font-size:0.77rem;color:var(--text-muted);">${escapeHtml(po.purpose || '')}</div>
+          ${prevNotesHtml}
         </div>
-        <span class="status-pill">Awaiting Receiving Verification</span>
+        <span class="status-pill ${po.status === 'Partially Delivered' ? 'warn' : ''}">${
+          po.status === 'Partially Delivered' ? 'Partially Delivered (Backorder Open)' : 'Awaiting Receiving Verification'
+        }</span>
       `;
+    }
+
+    function computeVarianceBadge(ordered, received) {
+      if (received <= 0) {
+        return `<span class="status-pill warn">Pending (0 / ${ordered})</span>`;
+      }
+      if (received < ordered) {
+        const rem = Math.max(0, Number((ordered - received).toFixed(2)));
+        return `<span class="status-pill warn">Backorder: ${rem} left</span>`;
+      }
+      return `<span class="status-pill completed">Complete (${received} / ${ordered})</span>`;
     }
 
     if (inspectionItemsBody) {
       inspectionItemsBody.innerHTML = (po.items || [])
-        .map(
-          (it, i) => `
+        .map((it, i) => {
+          const ordered = Number(it.qty || it.orderedQty || 0);
+          const savedRec = po.receivedItems?.[i];
+          const initReceived =
+            po.status === 'Partially Delivered' && savedRec !== undefined
+              ? Number(savedRec.receivedQty ?? 0)
+              : ordered;
+          const initChecked = initReceived >= ordered;
+          return `
             <tr>
               <td>${escapeHtml(it.desc || it.description)}</td>
-              <td><strong>${it.qty || it.orderedQty}</strong> ${escapeHtml(it.unit)}</td>
+              <td><strong>${ordered}</strong> ${escapeHtml(it.unit)}</td>
               <td>
-                <input type="number" class="recv-qty-input" id="recvQty-${i}" min="0" value="${
-            it.qty || it.orderedQty
-          }" />
+                <input type="number" class="recv-qty-input" data-ordered="${ordered}" data-row-idx="${i}" id="recvQty-${i}" min="0" step="any" value="${initReceived}" />
               </td>
+              <td id="recvVariance-${i}">${computeVarianceBadge(ordered, initReceived)}</td>
               <td>
                 <label style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
-                  <input type="checkbox" class="recv-check" id="recvCheck-${i}" checked /> Verified vs PO
+                  <input type="checkbox" class="recv-check" id="recvCheck-${i}" ${initChecked ? 'checked' : ''} /> Verified vs PO
                 </label>
               </td>
-            </tr>`
-        )
+            </tr>`;
+        })
         .join('');
     }
   }
+
+  inspectionItemsBody?.addEventListener('input', (e) => {
+    const inp = e.target.closest('.recv-qty-input');
+    if (!inp) return;
+    const idx = Number(inp.dataset.rowIdx);
+    const ordered = Number(inp.dataset.ordered || 0);
+    const rec = Math.max(0, Number(inp.value || 0));
+    const varCell = document.getElementById(`recvVariance-${idx}`);
+    const chk = document.getElementById(`recvCheck-${idx}`);
+    if (varCell) {
+      if (rec <= 0) {
+        varCell.innerHTML = `<span class="status-pill warn">Pending (0 / ${ordered})</span>`;
+      } else if (rec < ordered) {
+        const rem = Math.max(0, Number((ordered - rec).toFixed(2)));
+        varCell.innerHTML = `<span class="status-pill warn">Backorder: ${rem} left</span>`;
+      } else {
+        varCell.innerHTML = `<span class="status-pill completed">Complete (${rec} / ${ordered})</span>`;
+      }
+    }
+    if (chk) {
+      chk.checked = rec >= ordered;
+    }
+  });
 
   inspectPoSelect?.addEventListener('change', () => {
     activeInspectId = Number(inspectPoSelect.value);
@@ -277,25 +331,28 @@
     switchView('deliveries');
   });
 
-  completeDeliveryBtn?.addEventListener('click', () => {
-    const incoming = getIncomingOrders();
-    const po = incoming.find((o) => Number(o.id) === Number(activeInspectId));
-    if (!po) return;
+  const partialDeliveryBtn = document.getElementById('partialDeliveryBtn');
 
-    const receivedItems = (po.items || []).map((it, i) => ({
-      desc: it.desc || it.description,
-      orderedQty: Number(it.qty || it.orderedQty || 0),
-      receivedQty: Number(document.getElementById(`recvQty-${i}`)?.value ?? (it.qty || it.orderedQty || 0)),
-      verified: Boolean(document.getElementById(`recvCheck-${i}`)?.checked),
-      unit: it.unit,
-      unitPrice: Number(it.unitPrice || 0),
-    }));
+  function collectInspectionItems(po) {
+    return (po.items || []).map((it, i) => {
+      const orderedQty = Number(it.qty || it.orderedQty || 0);
+      const receivedQty = Math.max(
+        0,
+        Number(document.getElementById(`recvQty-${i}`)?.value ?? orderedQty)
+      );
+      return {
+        desc: it.desc || it.description,
+        orderedQty,
+        receivedQty,
+        remainingQty: Math.max(0, Number((orderedQty - receivedQty).toFixed(2))),
+        verified: Boolean(document.getElementById(`recvCheck-${i}`)?.checked),
+        unit: it.unit,
+        unitPrice: Number(it.unitPrice || 0),
+      };
+    });
+  }
 
-    if (receivedItems.some((item) => !item.verified)) {
-      showBanner('Please check "Verified vs PO" for all delivered items before completing.', true);
-      return;
-    }
-
+  function resolveReceiverName() {
     let receiverName = document.body.dataset.userName || 'Ramonito Villanueva';
     try {
       const u = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
@@ -305,6 +362,66 @@
     } catch (e) {
       // ignore
     }
+    return receiverName;
+  }
+
+  partialDeliveryBtn?.addEventListener('click', () => {
+    const incoming = getIncomingOrders();
+    const po = incoming.find((o) => Number(o.id) === Number(activeInspectId));
+    if (!po) return;
+
+    const receivedItems = collectInspectionItems(po);
+    const hasAnyReceived = receivedItems.some((item) => item.receivedQty > 0);
+    const hasShortage = receivedItems.some((item) => item.receivedQty < item.orderedQty);
+
+    if (!hasAnyReceived) {
+      showBanner('Enter a Received Qty greater than 0 for at least one delivered item to log a partial receipt.', true);
+      return;
+    }
+
+    if (!hasShortage) {
+      showBanner('All items already match or exceed Ordered Qty — click "Mark Completed & Move to Archive" to close this PO.', true);
+      return;
+    }
+
+    const remarks = (deliveryRemarks?.value || '').trim() || 'Partial delivery logged; balance pending on backorder.';
+    const updatedPo = Store.logPartialDelivery({
+      poId: po.id,
+      receivedItems,
+      remarks,
+      receivedBy: resolveReceiverName(),
+    });
+
+    if (updatedPo) {
+      const shortCount = receivedItems.filter((it) => it.receivedQty < it.orderedQty).length;
+      showBanner(
+        `${updatedPo.poNo} (${updatedPo.reqNo}): Partial delivery recorded! ${shortCount} item(s) remain open on backorder.`
+      );
+      renderAll();
+    }
+  });
+
+  completeDeliveryBtn?.addEventListener('click', () => {
+    const incoming = getIncomingOrders();
+    const po = incoming.find((o) => Number(o.id) === Number(activeInspectId));
+    if (!po) return;
+
+    const receivedItems = collectInspectionItems(po);
+
+    if (receivedItems.some((item) => item.receivedQty < item.orderedQty)) {
+      showBanner(
+        'One or more items have Received Qty below Ordered Qty. Use "Log Partial Delivery (Backorder)" to keep the remaining balance open, or enter full quantities before completing.',
+        true
+      );
+      return;
+    }
+
+    if (receivedItems.some((item) => !item.verified)) {
+      showBanner('Please check "Verified vs PO" for all delivered items before completing.', true);
+      return;
+    }
+
+    const receiverName = resolveReceiverName();
 
     const remarks = deliveryRemarks?.value || '';
     const record = Store.completeDeliveryAndArchive({

@@ -11,6 +11,7 @@ const fpSubtitle = document.getElementById('fpSubtitle');
 const backToEmailBtn = document.getElementById('backToEmailBtn');
 const themeToggle = document.getElementById('themeToggle');
 
+const OFFLINE_RESET_STORAGE_KEY = 'leyeco_offline_reset_v1';
 let activeEmail = '';
 
 function showMessage(text, isError = false) {
@@ -36,7 +37,6 @@ function setButtonLoading(btn, isLoading, loadingText, idleText) {
 const EYE_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 const EYE_OFF_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
 
-// Show / hide password fields
 document.querySelectorAll('.toggle-pass').forEach((btn) => {
   btn.addEventListener('click', () => {
     const input = document.getElementById(btn.dataset.target);
@@ -48,13 +48,8 @@ document.querySelectorAll('.toggle-pass').forEach((btn) => {
   });
 });
 
-// Sync theme across documentElement, body, and localStorage
 function getSavedTheme() {
-  return (
-    localStorage.getItem('leyeco_theme') ||
-    localStorage.getItem('theme') ||
-    'light'
-  );
+  return localStorage.getItem('leyeco_theme') || localStorage.getItem('theme') || 'light';
 }
 
 function applyTheme(theme) {
@@ -68,8 +63,7 @@ function applyTheme(theme) {
   localStorage.setItem('theme', normalized);
 
   if (themeToggle) {
-    themeToggle.textContent =
-      normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
+    themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
   }
 }
 
@@ -78,9 +72,76 @@ applyTheme(getSavedTheme());
 if (themeToggle) {
   themeToggle.addEventListener('click', () => {
     const current = document.body.getAttribute('data-theme') || 'light';
-    const next = current === 'light' ? 'dark' : 'light';
-    applyTheme(next);
+    applyTheme(current === 'light' ? 'dark' : 'light');
   });
+}
+
+function issueOfflineResetCode(email) {
+  const accounts = window.LeyecoAuthCrypto?.getLocalAccounts
+    ? window.LeyecoAuthCrypto.getLocalAccounts()
+    : [];
+  const hit = accounts.find((a) => String(a.email || '').toLowerCase() === email.toLowerCase());
+  if (!hit) {
+    return { ok: false, error: 'No account found for that email address.' };
+  }
+  const array = new Uint32Array(1);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(array);
+  } else {
+    array[0] = Math.floor(Math.random() * 900000);
+  }
+  const code = String(100000 + (array[0] % 900000));
+  const codeHash = window.LeyecoAuthCrypto ? window.LeyecoAuthCrypto.sha256Hex(`${email.toLowerCase()}::${code}`) : code;
+
+  sessionStorage.setItem(
+    OFFLINE_RESET_STORAGE_KEY,
+    JSON.stringify({
+      email: email.toLowerCase(),
+      codeHash,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    })
+  );
+  return { ok: true, code };
+}
+
+function verifyAndApplyOfflineReset(email, code, newPassword) {
+  try {
+    const raw = sessionStorage.getItem(OFFLINE_RESET_STORAGE_KEY);
+    if (!raw) return { ok: false, error: 'No active reset request found. Please request a new code.' };
+    const record = JSON.parse(raw);
+    if (!record || record.email !== email.toLowerCase()) {
+      return { ok: false, error: 'Reset code does not match this email.' };
+    }
+    if (Date.now() > Number(record.expiresAt || 0)) {
+      sessionStorage.removeItem(OFFLINE_RESET_STORAGE_KEY);
+      return { ok: false, error: 'This reset code has expired. Please request a new code.' };
+    }
+    const checkHash = window.LeyecoAuthCrypto
+      ? window.LeyecoAuthCrypto.sha256Hex(`${email.toLowerCase()}::${code}`)
+      : code;
+    if (checkHash !== record.codeHash) {
+      return { ok: false, error: 'Invalid reset code. Please check the 6-digit code and try again.' };
+    }
+    const updated = window.LeyecoAuthCrypto?.updateAccountPasswordHash(email, newPassword);
+    if (!updated) {
+      return { ok: false, error: 'Account not found in local directory.' };
+    }
+    sessionStorage.removeItem(OFFLINE_RESET_STORAGE_KEY);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Unable to complete offline password reset.' };
+  }
+}
+
+function transitionToStep2(email, displayMessage) {
+  activeEmail = email;
+  requestCodeForm?.classList.add('hidden');
+  resetPassForm?.classList.remove('hidden');
+  if (fpSubtitle) {
+    fpSubtitle.textContent = `Enter the 6-digit reset code for ${activeEmail} and set your new password.`;
+  }
+  showMessage(displayMessage);
+  fpCodeInput?.focus();
 }
 
 // Step 1: Request reset code
@@ -91,8 +152,8 @@ if (requestCodeForm) {
 
     const email = fpEmailInput ? fpEmailInput.value.trim() : '';
     if (!email) {
-      showMessage('Ilagay muna ang iyong email.', true);
-      if (fpEmailInput) fpEmailInput.focus();
+      showMessage('Please enter your email address.', true);
+      fpEmailInput?.focus();
       return;
     }
 
@@ -101,28 +162,57 @@ if (requestCodeForm) {
     try {
       const res = await fetch('../../php/auth/forgot_password.php', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email }),
       });
-      const data = await res.json();
 
-      if (!res.ok || !data.success) {
-        showMessage(data.error || 'Hindi naipadala ang reset code.', true);
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          if (res.status >= 500) {
+            const localRes = issueOfflineResetCode(email);
+            if (!localRes.ok) {
+              showMessage(localRes.error, true);
+              return;
+            }
+            transitionToStep2(
+              email,
+              `Offline recovery mode: use temporary reset code ${localRes.code} (expires in 15 minutes).`
+            );
+            return;
+          }
+          showMessage(data.error || 'Unable to generate password reset code.', true);
+          return;
+        }
+
+        const localDevCode = data.dev_reset_code || data.demo_code || '';
+        const codeNotice = localDevCode ? ` (Local XAMPP Reset Code: ${localDevCode})` : '';
+        transitionToStep2(email, (data.message || 'Reset code generated.') + codeNotice);
         return;
       }
 
-      activeEmail = email;
-      requestCodeForm.classList.add('hidden');
-      if (resetPassForm) resetPassForm.classList.remove('hidden');
-      if (fpSubtitle) {
-        fpSubtitle.textContent = `Enter the reset code sent to ${activeEmail} and set your new password.`;
+      const localRes = issueOfflineResetCode(email);
+      if (!localRes.ok) {
+        showMessage(localRes.error, true);
+        return;
       }
-
-      const codeNote = data.demo_code ? ` (Code: ${data.demo_code})` : '';
-      showMessage((data.message || 'Naipadala na ang reset code sa iyong email.') + codeNote);
-      if (fpCodeInput) fpCodeInput.focus();
+      transitionToStep2(
+        email,
+        `Offline recovery mode: use temporary reset code ${localRes.code} (expires in 15 minutes).`
+      );
     } catch (err) {
-      showMessage('Nagka-error sa koneksyon sa server.', true);
+      const localRes = issueOfflineResetCode(email);
+      if (!localRes.ok) {
+        showMessage(localRes.error, true);
+        return;
+      }
+      transitionToStep2(
+        email,
+        `Offline recovery mode: use temporary reset code ${localRes.code} (expires in 15 minutes).`
+      );
     } finally {
       setButtonLoading(sendCodeBtn, false, 'Sending...', 'Send Reset Code');
     }
@@ -133,16 +223,16 @@ if (requestCodeForm) {
 if (backToEmailBtn) {
   backToEmailBtn.addEventListener('click', () => {
     hideMessage();
-    if (resetPassForm) resetPassForm.classList.add('hidden');
-    if (requestCodeForm) requestCodeForm.classList.remove('hidden');
+    resetPassForm?.classList.add('hidden');
+    requestCodeForm?.classList.remove('hidden');
     if (fpSubtitle) {
       fpSubtitle.textContent = 'Enter your email to receive a password reset code.';
     }
-    if (fpEmailInput) fpEmailInput.focus();
+    fpEmailInput?.focus();
   });
 }
 
-// Step 2: Update password
+// Step 2: Verify code & update password
 if (resetPassForm) {
   resetPassForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -153,20 +243,20 @@ if (resetPassForm) {
     const confirmPassword = confirmPassInput ? confirmPassInput.value : '';
 
     if (!code) {
-      showMessage('Ilagay ang reset code.', true);
-      if (fpCodeInput) fpCodeInput.focus();
+      showMessage('Please enter your 6-digit reset code.', true);
+      fpCodeInput?.focus();
       return;
     }
 
     if (newPassword.length < 6) {
-      showMessage('Dapat hindi bababa sa 6 characters ang bagong password.', true);
-      if (newPassInput) newPassInput.focus();
+      showMessage('New password must be at least 6 characters.', true);
+      newPassInput?.focus();
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      showMessage('Hindi magkapareho ang New Password at Confirm New Password.', true);
-      if (confirmPassInput) confirmPassInput.focus();
+      showMessage('New Password and Confirm New Password do not match.', true);
+      confirmPassInput?.focus();
       return;
     }
 
@@ -175,27 +265,69 @@ if (resetPassForm) {
     try {
       const res = await fetch('../../php/auth/reset_password.php', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: activeEmail,
           code,
-          password: newPassword
-        })
+          password: newPassword,
+        }),
       });
-      const data = await res.json();
 
-      if (!res.ok || !data.success) {
-        showMessage(data.error || 'Hindi na-update ang password.', true);
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          if (res.status >= 500) {
+            const off = verifyAndApplyOfflineReset(activeEmail, code, newPassword);
+            if (!off.ok) {
+              showMessage(off.error, true);
+              return;
+            }
+            showMessage('Password updated successfully! Redirecting to Sign In...');
+            resetPassForm.reset();
+            setTimeout(() => {
+              window.location.href = './index.html';
+            }, 1300);
+            return;
+          }
+          showMessage(data.error || 'Unable to update password.', true);
+          return;
+        }
+
+        // Keep local SHA-256 hash cache synchronized with MySQL password update
+        window.LeyecoAuthCrypto?.updateAccountPasswordHash(activeEmail, newPassword);
+
+        showMessage(data.message || 'Password updated successfully! Redirecting to Sign In...');
+        resetPassForm.reset();
+        setTimeout(() => {
+          window.location.href = './index.html';
+        }, 1300);
         return;
       }
 
-      showMessage('Matagumpay na na-update ang password! Ire-redirect ka sa Sign In...');
+      const off = verifyAndApplyOfflineReset(activeEmail, code, newPassword);
+      if (!off.ok) {
+        showMessage(off.error, true);
+        return;
+      }
+      showMessage('Password updated successfully! Redirecting to Sign In...');
       resetPassForm.reset();
       setTimeout(() => {
         window.location.href = './index.html';
-      }, 1500);
+      }, 1300);
     } catch (err) {
-      showMessage('Nagka-error sa pag-update ng password.', true);
+      const off = verifyAndApplyOfflineReset(activeEmail, code, newPassword);
+      if (!off.ok) {
+        showMessage(off.error, true);
+        return;
+      }
+      showMessage('Password updated successfully! Redirecting to Sign In...');
+      resetPassForm.reset();
+      setTimeout(() => {
+        window.location.href = './index.html';
+      }, 1300);
     } finally {
       setButtonLoading(resetPassBtn, false, 'Updating...', 'Update Password');
     }

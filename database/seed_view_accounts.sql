@@ -5,13 +5,14 @@
 
 USE `leyeco_requisition`;
 
-INSERT INTO `users` (`full_name`, `email`, `password_hash`, `department`, `role`, `status`)
+INSERT INTO `users` (`full_name`, `email`, `password_hash`, `department`, `gender`, `role`, `status`)
 VALUES
   (
     'System Administrator',
     'admin@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Administration',
+    'male',
     'Admin',
     'active'
   ),
@@ -20,6 +21,7 @@ VALUES
     'juan@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Engineering',
+    'male',
     'Requestor',
     'active'
   ),
@@ -28,6 +30,7 @@ VALUES
     'depthead@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Engineering',
+    'male',
     'Department Head',
     'active'
   ),
@@ -36,6 +39,7 @@ VALUES
     'warehousecheck@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Warehouse',
+    'male',
     'Warehouse Section Head',
     'active'
   ),
@@ -44,6 +48,7 @@ VALUES
     'budget@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Finance',
+    'female',
     'Budget Officer',
     'active'
   ),
@@ -52,6 +57,7 @@ VALUES
     'auditor@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Finance',
+    'male',
     'Auditor',
     'active'
   ),
@@ -60,6 +66,7 @@ VALUES
     'gm@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Administration',
+    'male',
     'General Manager',
     'active'
   ),
@@ -68,6 +75,7 @@ VALUES
     'bac@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'BAC',
+    'female',
     'BAC Secretary',
     'active'
   ),
@@ -76,7 +84,17 @@ VALUES
     'bacmember@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'BAC',
+    'male',
     'BAC Member',
+    'active'
+  ),
+  (
+    'Atty. Sofia Gomez',
+    'bacchair@leyeco.com',
+    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+    'BAC',
+    'female',
+    'BAC Chairperson',
     'active'
   ),
   (
@@ -84,6 +102,7 @@ VALUES
     'purchaser@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Procurement',
+    'female',
     'Purchaser',
     'active'
   ),
@@ -92,6 +111,7 @@ VALUES
     'warehouse@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Warehouse',
+    'male',
     'Warehouse Head',
     'active'
   ),
@@ -100,10 +120,12 @@ VALUES
     'queue@leyeco.com',
     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
     'Administration',
+    'female',
     'Approvals Queue',
     'active'
   )
 ON DUPLICATE KEY UPDATE
+  `gender` = VALUES(`gender`),
   `role` = VALUES(`role`),
   `department` = VALUES(`department`),
   `status` = VALUES(`status`);

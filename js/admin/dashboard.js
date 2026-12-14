@@ -8,6 +8,7 @@ const ROLES = [
   'Approvals Queue',
   'BAC Secretary',
   'BAC Member',
+  'BAC Chairperson',
   'Purchaser',
   'Warehouse Head',
   'Admin'
@@ -16,19 +17,20 @@ const ROLES = [
 const ACCOUNTS_STORAGE_KEY = 'leyeco_accounts_v1';
 
 const DEFAULT_LOCAL_ACCOUNTS = [
-  { id: 1, full_name: 'System Administrator', email: 'admin@leyeco.com', password: 'password', department: 'Administration', gender: 'male', role: 'Admin', status: 'active', created_at: '2026-12-01 08:00:00' },
-  { id: 2, full_name: 'Juan Dela Cruz', email: 'juan@leyeco.com', password: 'password', department: 'Engineering', gender: 'male', role: 'Requestor', status: 'active', created_at: '2026-12-01 08:05:00' },
-  { id: 3, full_name: 'Engr. Roberto Mendoza', email: 'depthead@leyeco.com', password: 'password', department: 'Engineering', gender: 'male', role: 'Department Head', status: 'active', created_at: '2026-12-01 08:10:00' },
-  { id: 4, full_name: 'Ramonito Villanueva (Check)', email: 'warehousecheck@leyeco.com', password: 'password', department: 'Warehouse', gender: 'male', role: 'Warehouse Section Head', status: 'active', created_at: '2026-12-01 08:15:00' },
-  { id: 5, full_name: 'Elena Bautista', email: 'budget@leyeco.com', password: 'password', department: 'Finance', gender: 'female', role: 'Budget Officer', status: 'active', created_at: '2026-12-01 08:20:00' },
-  { id: 6, full_name: 'Atty. Marco Navarro', email: 'auditor@leyeco.com', password: 'password', department: 'Finance', gender: 'male', role: 'Auditor', status: 'active', created_at: '2026-12-01 08:25:00' },
-  { id: 7, full_name: 'Dir. Arturo Villanueva', email: 'gm@leyeco.com', password: 'password', department: 'Administration', gender: 'male', role: 'General Manager', status: 'active', created_at: '2026-12-01 08:30:00' },
-  { id: 8, full_name: 'Approvals Queue Supervisor', email: 'queue@leyeco.com', password: 'password', department: 'Administration', gender: 'female', role: 'Approvals Queue', status: 'active', created_at: '2026-12-01 08:35:00' },
-  { id: 9, full_name: 'Clarissa Lim', email: 'bac@leyeco.com', password: 'password', department: 'BAC', gender: 'female', role: 'BAC Secretary', status: 'active', created_at: '2026-12-01 08:40:00' },
-  { id: 10, full_name: 'Engr. Dennis Ramos', email: 'bacmember@leyeco.com', password: 'password', department: 'BAC', gender: 'male', role: 'BAC Member', status: 'active', created_at: '2026-12-01 08:45:00' },
-  { id: 11, full_name: 'Lorna Mercado', email: 'purchaser@leyeco.com', password: 'password', department: 'Procurement', gender: 'female', role: 'Purchaser', status: 'active', created_at: '2026-12-01 08:50:00' },
-  { id: 12, full_name: 'Ramonito Villanueva', email: 'warehouse@leyeco.com', password: 'password', department: 'Warehouse', gender: 'male', role: 'Warehouse Head', status: 'active', created_at: '2026-12-01 08:55:00' },
-  { id: 13, full_name: 'Maria Santos', email: 'maria@leyeco.com', password: 'password', department: 'Finance', gender: 'female', role: '', status: 'pending', created_at: '2026-12-07 09:00:00' }
+  { id: 1, full_name: 'System Administrator', email: 'admin@leyeco.com', department: 'Administration', gender: 'male', role: 'Admin', status: 'active', created_at: '2026-12-01 08:00:00' },
+  { id: 2, full_name: 'Juan Dela Cruz', email: 'juan@leyeco.com', department: 'Engineering', gender: 'male', role: 'Requestor', status: 'active', created_at: '2026-12-01 08:05:00' },
+  { id: 3, full_name: 'Engr. Roberto Mendoza', email: 'depthead@leyeco.com', department: 'Engineering', gender: 'male', role: 'Department Head', status: 'active', created_at: '2026-12-01 08:10:00' },
+  { id: 4, full_name: 'Ramonito Villanueva (Check)', email: 'warehousecheck@leyeco.com', department: 'Warehouse', gender: 'male', role: 'Warehouse Section Head', status: 'active', created_at: '2026-12-01 08:15:00' },
+  { id: 5, full_name: 'Elena Bautista', email: 'budget@leyeco.com', department: 'Finance', gender: 'female', role: 'Budget Officer', status: 'active', created_at: '2026-12-01 08:20:00' },
+  { id: 6, full_name: 'Atty. Marco Navarro', email: 'auditor@leyeco.com', department: 'Finance', gender: 'male', role: 'Auditor', status: 'active', created_at: '2026-12-01 08:25:00' },
+  { id: 7, full_name: 'Dir. Arturo Villanueva', email: 'gm@leyeco.com', department: 'Administration', gender: 'male', role: 'General Manager', status: 'active', created_at: '2026-12-01 08:30:00' },
+  { id: 8, full_name: 'Approvals Queue Supervisor', email: 'queue@leyeco.com', department: 'Administration', gender: 'female', role: 'Approvals Queue', status: 'active', created_at: '2026-12-01 08:35:00' },
+  { id: 9, full_name: 'Clarissa Lim', email: 'bac@leyeco.com', department: 'BAC', gender: 'female', role: 'BAC Secretary', status: 'active', created_at: '2026-12-01 08:40:00' },
+  { id: 10, full_name: 'Engr. Dennis Ramos', email: 'bacmember@leyeco.com', department: 'BAC', gender: 'male', role: 'BAC Member', status: 'active', created_at: '2026-12-01 08:45:00' },
+  { id: 11, full_name: 'Atty. Sofia Gomez', email: 'bacchair@leyeco.com', department: 'BAC', gender: 'female', role: 'BAC Chairperson', status: 'active', created_at: '2026-12-01 08:48:00' },
+  { id: 12, full_name: 'Lorna Mercado', email: 'purchaser@leyeco.com', department: 'Procurement', gender: 'female', role: 'Purchaser', status: 'active', created_at: '2026-12-01 08:50:00' },
+  { id: 13, full_name: 'Ramonito Villanueva', email: 'warehouse@leyeco.com', department: 'Warehouse', gender: 'male', role: 'Warehouse Head', status: 'active', created_at: '2026-12-01 08:55:00' },
+  { id: 14, full_name: 'Maria Santos', email: 'maria@leyeco.com', department: 'Finance', gender: 'female', role: '', status: 'pending', created_at: '2026-12-07 09:00:00' }
 ];
 
 function getLocalAccountDirectory() {
@@ -39,8 +41,13 @@ function getLocalAccountDirectory() {
       return DEFAULT_LOCAL_ACCOUNTS;
     }
     const parsed = JSON.parse(raw);
-    const existing = new Set(parsed.map((a) => (a.email || '').toLowerCase()));
     let changed = false;
+    parsed.forEach((acc) => {
+      if (acc && Object.prototype.hasOwnProperty.call(acc, 'password')) {
+        delete acc.password;
+        changed = true;
+      }
+    });
     DEFAULT_LOCAL_ACCOUNTS.forEach((def) => {
       const hit = parsed.find((a) => (a.email || '').toLowerCase() === def.email.toLowerCase());
       if (!hit) {
@@ -244,19 +251,32 @@ function escapeHtml(str) {
 
 async function loadUsers() {
   try {
-    const res = await fetch('../../php/admin/get_users.php');
+    const res = await fetch('../../php/admin/get_users.php', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
     const contentType = res.headers.get('content-type') || '';
-    if (!res.ok || !contentType.includes('application/json')) {
-      allUsers = getLocalAccountDirectory();
+    if (contentType.includes('application/json')) {
+      const data = await res.json();
+      if (res.status === 401 || res.status === 403) {
+        window.location.replace(data.redirect || '../auth/index.html?auth=required');
+        return;
+      }
+      if (!res.ok || !data.success) {
+        if (res.status >= 500) {
+          allUsers = getLocalAccountDirectory();
+          renderTables();
+          return;
+        }
+        showBanner(data.error || 'Unable to load user directory.', true);
+        return;
+      }
+      allUsers = data.users || [];
       renderTables();
       return;
     }
-    const data = await res.json();
-    if (!data.success) {
-      showBanner(data.error || 'Hindi ma-load ang listahan ng users.', true);
-      return;
-    }
-    allUsers = data.users || [];
+    allUsers = getLocalAccountDirectory();
     renderTables();
   } catch (err) {
     allUsers = getLocalAccountDirectory();
@@ -268,25 +288,36 @@ async function postAccountAction(endpoint, payload, localPatch, successMessage, 
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     const contentType = res.headers.get('content-type') || '';
-    if (!res.ok || !contentType.includes('application/json')) {
-      if (updateLocalAccount(payload.user_id, localPatch)) {
-        showBanner(successMessage);
+    if (contentType.includes('application/json')) {
+      const data = await res.json();
+      if (res.status === 401 || res.status === 403) {
+        window.location.replace(data.redirect || '../auth/index.html?auth=required');
         return;
       }
-      showBanner(failMessage, true);
+      if (!res.ok || !data.success) {
+        if (res.status >= 500 && updateLocalAccount(payload.user_id, localPatch)) {
+          showBanner(successMessage);
+          return;
+        }
+        showBanner(data.error || failMessage, true);
+        return;
+      }
+      updateLocalAccount(payload.user_id, localPatch);
+      showBanner(data.message || successMessage);
+      await loadUsers();
+      window.LeyecoRequisitionStore?.syncFromServer?.();
       return;
     }
-    const data = await res.json();
-    if (!data.success) {
-      showBanner(data.error || failMessage, true);
+    if (updateLocalAccount(payload.user_id, localPatch)) {
+      showBanner(successMessage);
       return;
     }
-    showBanner(successMessage);
-    await loadUsers();
+    showBanner(failMessage, true);
   } catch (err) {
     if (updateLocalAccount(payload.user_id, localPatch)) {
       showBanner(successMessage);
@@ -319,9 +350,14 @@ async function approveUser(userId) {
 }
 
 async function rejectUser(userId) {
+  const note = window.prompt(
+    'Reason for rejection (optional). It will be included in the email sent to the applicant:',
+    ''
+  );
+  if (note === null) return; // Admin cancelled
   await postAccountAction(
     '../../php/admin/approve_user.php',
-    { user_id: userId, status: 'rejected' },
+    { user_id: userId, status: 'rejected', note: note.trim() },
     { status: 'rejected' },
     'Account status updated to rejected.',
     'Unable to reject account.'
@@ -700,6 +736,42 @@ function applyAdminNotificationRoute(route) {
 window.addEventListener('leyeco:navigate', (e) => applyAdminNotificationRoute(e.detail));
 
 loadUsers();
+
+/* Live sync: decisions made from the emailed Approve / Reject links (or by another Admin)
+   appear here automatically without a manual refresh. */
+let lastUsersSnapshot = '';
+async function silentRefreshUsers() {
+  if (document.hidden) return;
+  const active = document.activeElement;
+  if (active && (active.tagName === 'SELECT' || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+  try {
+    const res = await fetch('../../php/admin/get_users.php', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.success) return;
+    const snapshot = JSON.stringify(data.users || []);
+    if (snapshot === lastUsersSnapshot) return;
+    const first = lastUsersSnapshot === '';
+    lastUsersSnapshot = snapshot;
+    if (first) return; // initial load is handled by loadUsers()
+    allUsers = data.users || [];
+    if (currentAdminView === 'approvals' || currentAdminView === 'active-users') {
+      renderTables();
+    } else {
+      renderStats(allUsers);
+    }
+    window.LeyecoRequisitionStore?.syncFromServer?.();
+  } catch (err) {
+    // ignore transient network errors
+  }
+}
+silentRefreshUsers();
+setInterval(silentRefreshUsers, 15000);
+document.addEventListener('visibilitychange', silentRefreshUsers);
 updateSignatureRegistryStats();
 renderAdminPipeline();
 switchAdminView('approvals');

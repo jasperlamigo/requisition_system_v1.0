@@ -7,38 +7,46 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['success' => false, 'error' => 'Method not allowed.'], 405);
 }
 
-$input = readJsonInput();
+$input    = readJsonInput();
 $email    = trim((string) ($input['email'] ?? ''));
 $code     = trim((string) ($input['code'] ?? ''));
 $password = (string) ($input['password'] ?? '');
 
 if ($email === '' || $code === '' || strlen($password) < 6) {
-    jsonResponse(['success' => false, 'error' => 'Invalid email, reset code, or password.'], 400);
+    jsonResponse(['success' => false, 'error' => 'Please provide a valid email, reset code, and password (at least 6 characters).'], 400);
 }
 
 try {
     $pdo = getDbConnection();
 
     $stmt = $pdo->prepare(
-        'SELECT id, user_id, expires_at, used_at
+        'SELECT id, user_id, code, expires_at, used_at
          FROM password_resets
-         WHERE email = :email AND code = :code
+         WHERE email = :email
          ORDER BY id DESC
-         LIMIT 1'
+         LIMIT 5'
     );
-    $stmt->execute([':email' => $email, ':code' => $code]);
-    $reset = $stmt->fetch();
+    $stmt->execute([':email' => $email]);
+    $candidates = $stmt->fetchAll();
+
+    $reset = null;
+    foreach ($candidates as $row) {
+        if (hash_equals((string) $row['code'], $code)) {
+            $reset = $row;
+            break;
+        }
+    }
 
     if (!$reset) {
-        jsonResponse(['success' => false, 'error' => 'Mali ang reset code.'], 400);
+        jsonResponse(['success' => false, 'error' => 'Invalid reset code. Please check the 6-digit code and try again.'], 400);
     }
 
     if ($reset['used_at'] !== null) {
-        jsonResponse(['success' => false, 'error' => 'Nagamit na ang reset code na ito.'], 400);
+        jsonResponse(['success' => false, 'error' => 'This reset code has already been used. Please request a new code.'], 400);
     }
 
-    if (strtotime($reset['expires_at']) < time()) {
-        jsonResponse(['success' => false, 'error' => 'Nag-expire na ang reset code. Humingi ng bago.'], 400);
+    if (strtotime((string) $reset['expires_at']) < time()) {
+        jsonResponse(['success' => false, 'error' => 'This reset code has expired. Please request a new code.'], 400);
     }
 
     $pdo->beginTransaction();
@@ -49,14 +57,14 @@ try {
         ':id'   => (int) $reset['user_id'],
     ]);
 
-    $markUsed = $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id');
-    $markUsed->execute([':id' => (int) $reset['id']]);
+    $markUsed = $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND used_at IS NULL');
+    $markUsed->execute([':uid' => (int) $reset['user_id']]);
 
     $pdo->commit();
 
     jsonResponse([
         'success' => true,
-        'message' => 'Matagumpay na na-update ang password!',
+        'message' => 'Password updated successfully! Redirecting to Sign In...',
     ]);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {

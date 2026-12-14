@@ -1861,3 +1861,21 @@ button.settings-icon-btn svg {
 .mini-search {
   min-width: 240px;
 }
+
+/* ==========================================================================
+   Official LEYECO III logo image support (assets/leyeco-logo.svg)
+   ========================================================================== */
+.brand-badge:has(img),
+.brand-logo:has(img) {
+  background: transparent !important;
+  box-shadow: none;
+  padding: 0;
+}
+
+.brand-badge img,
+.brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
