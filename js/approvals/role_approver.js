@@ -85,6 +85,8 @@
   const approverReqGrandTotal = document.getElementById('approverReqGrandTotal');
   const approverReqSigCanvas = document.getElementById('approverReqSigCanvas');
   const approverClearReqSigBtn = document.getElementById('approverClearReqSigBtn');
+  const approverLiveReqSigPreviewImg = document.getElementById('approverLiveReqSigPreviewImg');
+  const approverLiveReqSigPreviewName = document.getElementById('approverLiveReqSigPreviewName');
   const approverResetFormBtn = document.getElementById('approverResetFormBtn');
 
   // Own Submitted Requisition Tracker Views (Requestor Equivalent)
@@ -373,28 +375,28 @@
   const MY_TRACKER_META = {
     'my-pending': {
       eyebrow: 'My Requisitions • Pending Approval',
-      title: 'Pending Approval (My Requests)',
+      title: 'Pending Approval',
       hint: 'Requisitions you created awaiting signatures along the internal approval chain',
       bucket: 'pending',
       empty: 'No pending requisitions submitted by your account.',
     },
     'my-returned': {
       eyebrow: 'My Requisitions • Returned / Disapproved',
-      title: 'Returned / Disapproved (My Requests)',
+      title: 'Returned',
       hint: 'Your submitted requisitions returned with approver comments and remarks',
       bucket: 'returned',
       empty: 'No disapproved or returned requisitions from your account.',
     },
     'my-approved': {
       eyebrow: 'My Requisitions • Approved / Ready for BAC',
-      title: 'Approved / Ready for BAC (My Requests)',
+      title: 'Approved',
       hint: 'Your submitted requisitions cleared by the General Manager for BAC Canvassing',
       bucket: 'approved',
       empty: 'No fully approved requisitions from your account yet.',
     },
     'req-history': {
       eyebrow: 'My Own Submissions • Complete History',
-      title: 'Requisition History (My Submissions)',
+      title: 'Requisition History',
       hint: 'Complete history of FM-PUR-05 requisitions submitted using your account',
       bucket: 'all',
       empty: 'You have not submitted any requisitions under this account yet.',
@@ -810,11 +812,11 @@
     const cost = initial ? Number(initial.est_unit_cost ?? initial.cost ?? 0).toFixed(2) : '0.00';
     const rem = initial ? escapeHtml(initial.remarks || '') : '';
     tr.innerHTML = `
-      <td><input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Conductor Wire" value="${desc}" required /></td>
+      <td><textarea class="item-desc" rows="1" placeholder="e.g., Bond Paper A4 / Conductor Wire" required>${desc}</textarea></td>
       <td><input type="text" class="item-unit" placeholder="ream / pc / box" value="${unit}" required /></td>
       <td><input type="number" class="item-qty" min="1" value="${qty}" required /></td>
       <td><input type="number" class="item-cost" min="0" step="0.01" value="${cost}" required /></td>
-      <td><input type="text" class="item-remarks" placeholder="Optional note" value="${rem}" /></td>
+      <td><textarea class="item-remarks" rows="1" placeholder="Optional note">${rem}</textarea></td>
       <td class="item-subtotal">&#8369;0.00</td>
       <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -838,8 +840,8 @@
   function resetApproverReqForm() {
     editingOwnReqId = null;
     const submitBtn = approverReqForm?.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.textContent = 'Submit';
-    if (approverResetFormBtn) approverResetFormBtn.textContent = 'Clear Form';
+    if (submitBtn) submitBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
+    if (approverResetFormBtn) approverResetFormBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>';
     approverReqForm?.reset();
     syncCreateFormIdentity(true);
     if (approverItemsBody) {
@@ -848,6 +850,42 @@
     }
     recalcApproverTotals();
     approverReqSigPad?.clear();
+    updateApproverLiveSigPreview();
+    updateApproverLiveSigPreview();
+  }
+
+  function updateApproverLiveSigPreview() {
+    if (approverLiveReqSigPreviewName) {
+      const n = (approverReqName?.value || '').trim();
+      approverLiveReqSigPreviewName.textContent = (n || 'STAFF REQUESTOR').toUpperCase();
+    }
+    if (approverLiveReqSigPreviewImg && approverReqSigPad) {
+      if (!approverReqSigPad.isEmpty()) {
+        approverLiveReqSigPreviewImg.src = approverReqSigPad.toDataURL();
+        approverLiveReqSigPreviewImg.classList.remove('hidden');
+      } else {
+        approverLiveReqSigPreviewImg.removeAttribute('src');
+        approverLiveReqSigPreviewImg.classList.add('hidden');
+      }
+    }
+  }
+
+  approverReqName?.addEventListener('input', updateApproverLiveSigPreview);
+  if (approverReqSigCanvas) {
+    let approverSigPreviewRaf = 0;
+    const scheduleApproverLiveSigPreview = () => {
+      if (approverSigPreviewRaf) return;
+      approverSigPreviewRaf = requestAnimationFrame(() => {
+        approverSigPreviewRaf = 0;
+        updateApproverLiveSigPreview();
+      });
+    };
+    ['pointerdown', 'pointermove', 'mousedown', 'mousemove', 'touchstart', 'touchmove'].forEach((evt) => {
+      approverReqSigCanvas.addEventListener(evt, scheduleApproverLiveSigPreview, { passive: true });
+    });
+    ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach((evt) => {
+      approverReqSigCanvas.addEventListener(evt, () => setTimeout(updateApproverLiveSigPreview, 10));
+    });
   }
 
   function startApproverEditOwnReq(reqId) {
@@ -867,6 +905,7 @@
     }
     recalcApproverTotals();
     approverReqSigPad?.clear();
+    updateApproverLiveSigPreview();
 
     const submitBtn = approverReqForm?.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.textContent = `Re-Sign & Resubmit ${req.rf_control_no}`;
@@ -907,6 +946,7 @@
   approverClearReqSigBtn?.addEventListener('click', () => {
     hideBanner(approverReqBanner);
     approverReqSigPad?.clear();
+    updateApproverLiveSigPreview();
   });
 
   approverResetFormBtn?.addEventListener('click', () => {
@@ -1102,7 +1142,7 @@
                 }
                 ${
                   canCancel
-                    ? `<button type="button" class="danger-3d-btn" data-approver-cancel-req="${r.id}">Cancel</button>`
+                    ? `<button type="button" class="danger-3d-btn" data-approver-cancel-req="${r.id}" aria-label="Cancel" title="Cancel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></button>`
                     : ''
                 }
               </div>
@@ -1119,7 +1159,7 @@
 
   function openFmPreviewModal(req) {
     if (!fmPreviewModal || !req) return;
-    if (fmPreviewTitle) fmPreviewTitle.textContent = `${req.rf_control_no} — Official Requisition Form (FM-PUR-05)`;
+    if (fmPreviewTitle) fmPreviewTitle.textContent = '';
     if (fmPreviewSubtitle) {
       fmPreviewSubtitle.textContent = `Requested by ${req.requestor} (${req.department}) • Status: ${req.status} (${req.current_stage})`;
     }
@@ -1127,25 +1167,8 @@
       renderForm(fmPreviewContainer, req);
     }
     if (fmPreviewRemarksBox) {
-      const history = req.approval_history || [];
-      if (history.length) {
-        fmPreviewRemarksBox.classList.remove('hidden');
-        fmPreviewRemarksBox.innerHTML = `
-          <strong>Live Signatory &amp; Remarks Audit Trail</strong>
-          ${history
-            .map(
-              (h) => `
-            <div class="fm-remark-line">
-              <span><strong>${escapeHtml(h.approverName)}</strong> (${escapeHtml(h.role)}) — ${escapeHtml(h.action)}</span>
-              <small style="color: var(--text-muted);">${escapeHtml(h.timestamp)}</small>
-              ${h.remarks ? `<div style="width: 100%; color: var(--text-muted);">Remarks: ${escapeHtml(h.remarks)}</div>` : ''}
-            </div>`
-            )
-            .join('')}
-        `;
-      } else {
-        fmPreviewRemarksBox.classList.add('hidden');
-      }
+      fmPreviewRemarksBox.classList.add('hidden');
+      fmPreviewRemarksBox.innerHTML = '';
     }
     fmPreviewModal.classList.remove('hidden');
   }

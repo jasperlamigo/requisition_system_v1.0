@@ -79,6 +79,7 @@ function ensureDatabaseSchema(PDO $pdo): void
         tableExists($pdo, 'login_history') &&
         columnExists($pdo, 'users', 'avatar_data_url') &&
         columnExists($pdo, 'users', 'decided_at') &&
+        columnExists($pdo, 'users', 'secondary_role') &&
         tableExists($pdo, 'account_decision_tokens') &&
         columnExists($pdo, 'requisitions', 'signatories_json') &&
         columnExists($pdo, 'requisition_items', 'warehouse_inventory') &&
@@ -98,6 +99,7 @@ function ensureDatabaseSchema(PDO $pdo): void
           `department` VARCHAR(100) NOT NULL,
           `gender` ENUM('male', 'female') NOT NULL DEFAULT 'male',
           `role` VARCHAR(60) NOT NULL DEFAULT '',
+          `secondary_role` VARCHAR(60) NOT NULL DEFAULT '',
           `status` ENUM('pending', 'active', 'deactivated', 'rejected', 'inactive') NOT NULL DEFAULT 'pending',
           `avatar_data_url` LONGTEXT NULL DEFAULT NULL,
           `last_login_at` DATETIME NULL DEFAULT NULL,
@@ -111,6 +113,7 @@ function ensureDatabaseSchema(PDO $pdo): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    ensureColumn($pdo, 'users', 'secondary_role', "VARCHAR(60) NOT NULL DEFAULT '' AFTER `role`");
     ensureColumn($pdo, 'users', 'gender', "ENUM('male', 'female') NOT NULL DEFAULT 'male' AFTER `department`");
     ensureColumn($pdo, 'users', 'avatar_data_url', "LONGTEXT NULL DEFAULT NULL AFTER `status`");
     ensureColumn($pdo, 'users', 'last_login_at', "DATETIME NULL DEFAULT NULL AFTER `avatar_data_url`");
@@ -144,6 +147,7 @@ function ensureDatabaseSchema(PDO $pdo): void
           `user_id` INT UNSIGNED NULL DEFAULT NULL,
           `email` VARCHAR(150) NOT NULL,
           `role` VARCHAR(60) NOT NULL DEFAULT '',
+          `secondary_role` VARCHAR(60) NOT NULL DEFAULT '',
           `method` VARCHAR(50) NOT NULL DEFAULT 'Credentials',
           `status` VARCHAR(30) NOT NULL DEFAULT 'Success',
           `ip_address` VARCHAR(45) NULL DEFAULT NULL,

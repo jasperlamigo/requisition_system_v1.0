@@ -1,17 +1,20 @@
 const ROLES = [
   'Requestor',
   'Department Head',
-  'Warehouse Section Head',
-  'Budget Officer',
-  'Auditor',
-  'General Manager',
-  'Approvals Queue',
-  'BAC Secretary',
-  'BAC Member',
-  'BAC Chairperson',
-  'Purchaser',
   'Warehouse Head',
+  'Budget Officer',
+  'Internal Auditor',
+  'General Manager',
   'Admin'
+];
+
+const SECONDARY_ROLES = [
+  'Requestor',
+  'Department Head',
+  'Warehouse Head',
+  'Budget Officer',
+  'Internal Auditor',
+  'General Manager'
 ];
 
 const ACCOUNTS_STORAGE_KEY = 'leyeco_accounts_v1';
@@ -123,9 +126,12 @@ if (themeToggle) {
   });
 }
 
-function roleOptionsHtml(selectedRole = '') {
-  const placeholder = `<option value="">-- Select Role --</option>`;
-  const options = ROLES.map((role) => {
+function roleOptionsHtml(selectedRole = '', allowNone = false) {
+  const placeholder = allowNone
+    ? `<option value="">-- None --</option>`
+    : `<option value="">-- Select Role --</option>`;
+  const list = allowNone ? SECONDARY_ROLES : ROLES;
+  const options = list.map((role) => {
     const sel = role === selectedRole ? 'selected' : '';
     return `<option value="${role}" ${sel}>${role}</option>`;
   }).join('');
@@ -189,16 +195,21 @@ function renderTables() {
             <span class="status-badge status-deactivated">Pending Admin Approval / Deactivated</span>
           </td>
           <td>
-            <select class="role-select" data-role-select="${u.id}">
-              ${roleOptionsHtml(u.role)}
-            </select>
-          </td>
-          <td>
-            <div class="action-group">
-              <button type="button" class="btn-approve" onclick="approveUser(${u.id})">Approve</button>
-              <button type="button" class="btn-reject" onclick="rejectUser(${u.id})">Reject</button>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;min-width:165px;">
+              <select class="role-select" data-role-select="${u.id}" title="Primary Role">
+                ${roleOptionsHtml(u.role)}
+              </select>
+              <select class="role-select" data-secondary-role-select="${u.id}" title="Secondary Role (Optional)">
+                ${roleOptionsHtml(u.secondary_role || '', true)}
+              </select>
             </div>
           </td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="btn-approve" onclick="approveUser(${u.id})" aria-label="Approve" title="Approve"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+                <button type="button" class="btn-reject" onclick="rejectUser(${u.id})" aria-label="Reject" title="Reject"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+              </div>
+            </td>
         </tr>`
       )
       .join('');
@@ -218,9 +229,14 @@ function renderTables() {
             </td>
             <td>${escapeHtml(u.department || 'N/A')}</td>
             <td>
-              <select class="role-select" data-role-select="${u.id}">
-                ${roleOptionsHtml(u.role)}
-              </select>
+              <div style="display:flex;flex-direction:column;gap:0.35rem;min-width:165px;">
+                <select class="role-select" data-role-select="${u.id}" title="Primary Role">
+                  ${roleOptionsHtml(u.role)}
+                </select>
+                <select class="role-select" data-secondary-role-select="${u.id}" title="Secondary Role (Optional)">
+                  ${roleOptionsHtml(u.secondary_role || '', true)}
+                </select>
+              </div>
             </td>
             <td>
               <span class="status-badge ${isActive ? 'status-active' : 'status-deactivated'}">
@@ -229,10 +245,8 @@ function renderTables() {
             </td>
             <td>
               <div class="action-group">
-                <button type="button" class="btn-save" onclick="updateUserRole(${u.id})">Save Role</button>
-                <button type="button" class="btn-reject" onclick="toggleUserStatus(${u.id}, '${isActive ? 'inactive' : 'active'}')">
-                  ${isActive ? 'Deactivate' : 'Activate'}
-                </button>
+                <button type="button" class="btn-save" onclick="updateUserRole(${u.id})" aria-label="Save Role" title="Save Role"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button>
+                <button type="button" class="btn-reject" onclick="toggleUserStatus(${u.id}, '${isActive ? 'inactive' : 'active'}')" aria-label="${isActive ? 'Deactivate' : 'Activate'}" title="${isActive ? 'Deactivate' : 'Activate'}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg></button>
               </div>
             </td>
           </tr>`;
@@ -251,9 +265,8 @@ function escapeHtml(str) {
 
 async function loadUsers() {
   try {
-    const res = await fetch('../../php/admin/get_users.php', {
+    const res = await window.LeyecoData.fetch('admin/get_users', {
       method: 'GET',
-      credentials: 'same-origin',
       cache: 'no-store',
     });
     const contentType = res.headers.get('content-type') || '';
@@ -284,11 +297,10 @@ async function loadUsers() {
   }
 }
 
-async function postAccountAction(endpoint, payload, localPatch, successMessage, failMessage) {
+async function postAccountAction(route, payload, localPatch, successMessage, failMessage) {
   try {
-    const res = await fetch(endpoint, {
+    const res = await window.LeyecoData.fetch(route, {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
@@ -329,22 +341,24 @@ async function postAccountAction(endpoint, payload, localPatch, successMessage, 
 
 async function approveUser(userId) {
   const select = document.querySelector(`[data-role-select="${userId}"]`);
+  const secSelect = document.querySelector(`[data-secondary-role-select="${userId}"]`);
   const role = select ? select.value : '';
+  const secondaryRole = secSelect && secSelect.value !== role ? secSelect.value : '';
   if (!role) {
     showBanner('Please select a system role before approving and activating this account.', true);
     return;
   }
   await postAccountAction(
-    '../../php/admin/approve_user.php',
-    { user_id: userId, role, status: 'active' },
-    { role, status: 'active' },
-    `Account activated and assigned role: ${role}.`,
+    'admin/approve_user',
+    { user_id: userId, role, secondary_role: secondaryRole, status: 'active' },
+    { role, secondary_role: secondaryRole, status: 'active' },
+    `Account activated and assigned role: ${role}${secondaryRole ? ' + ' + secondaryRole : ''}.`,
     'Unable to approve account.'
   );
   window.LeyecoRequisitionStore?.addNotification?.({
     targetRole: role,
     title: 'Account Activated',
-    message: `Administrator activated account and assigned role ${role}.`,
+    message: `Administrator activated account and assigned role ${role}${secondaryRole ? ' + ' + secondaryRole : ''}.`,
     type: 'info',
   });
 }
@@ -356,7 +370,7 @@ async function rejectUser(userId) {
   );
   if (note === null) return; // Admin cancelled
   await postAccountAction(
-    '../../php/admin/approve_user.php',
+    'admin/approve_user',
     { user_id: userId, status: 'rejected', note: note.trim() },
     { status: 'rejected' },
     'Account status updated to rejected.',
@@ -366,23 +380,25 @@ async function rejectUser(userId) {
 
 async function updateUserRole(userId) {
   const select = document.querySelector(`[data-role-select="${userId}"]`);
+  const secSelect = document.querySelector(`[data-secondary-role-select="${userId}"]`);
   const role = select ? select.value : '';
+  const secondaryRole = secSelect && secSelect.value !== role ? secSelect.value : '';
   if (!role) {
     showBanner('Please select a role before saving.', true);
     return;
   }
   await postAccountAction(
-    '../../php/admin/update_role.php',
-    { user_id: userId, role },
-    { role },
-    `Updated assigned role to ${role}.`,
+    'admin/update_role',
+    { user_id: userId, role, secondary_role: secondaryRole },
+    { role, secondary_role: secondaryRole },
+    `Updated assigned role to ${role}${secondaryRole ? ' + ' + secondaryRole : ''}.`,
     'Unable to save role update.'
   );
 }
 
 async function toggleUserStatus(userId, nextStatus) {
   await postAccountAction(
-    '../../php/admin/approve_user.php',
+    'admin/approve_user',
     { user_id: userId, status: nextStatus },
     { status: nextStatus },
     `Account status set to ${nextStatus}.`,
@@ -465,8 +481,8 @@ function renderSignatureRegistry() {
                 }
               </div>
               <div class="action-group">
-                <button type="button" class="btn-approve" data-sig-decision="approve" data-sig-id="${req.id}">Approve Change</button>
-                <button type="button" class="btn-reject" data-sig-decision="reject" data-sig-id="${req.id}">Reject</button>
+                <button type="button" class="btn-approve" data-sig-decision="approve" data-sig-id="${req.id}" aria-label="Approve Change" title="Approve Change"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+                <button type="button" class="btn-reject" data-sig-decision="reject" data-sig-id="${req.id}" aria-label="Reject" title="Reject"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
               </div>
             </div>
 
@@ -745,9 +761,8 @@ async function silentRefreshUsers() {
   const active = document.activeElement;
   if (active && (active.tagName === 'SELECT' || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
   try {
-    const res = await fetch('../../php/admin/get_users.php', {
+    const res = await window.LeyecoData.fetch('admin/get_users', {
       method: 'GET',
-      credentials: 'same-origin',
       cache: 'no-store',
     });
     if (!res.ok) return;

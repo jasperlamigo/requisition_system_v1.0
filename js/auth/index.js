@@ -19,15 +19,20 @@ function getLocalAccounts() {
 function applyTheme(theme) {
   htmlEl.setAttribute("data-theme", theme);
   localStorage.setItem("leyeco_theme", theme);
-  if (themeIcon && themeLabel) {
+  if (themeIcon) {
     themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
-    themeLabel.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+  }
+  if (themeToggleBtn) {
+    const label = theme === "dark" ? "Light Mode" : "Dark Mode";
+    themeToggleBtn.setAttribute("aria-label", label);
+    themeToggleBtn.setAttribute("title", label);
   }
 }
 
 applyTheme(localStorage.getItem("leyeco_theme") || "light");
 
-if (themeToggleBtn) {
+if (themeToggleBtn && !themeToggleBtn.dataset.bound) {
+  themeToggleBtn.dataset.bound = "1";
   themeToggleBtn.addEventListener("click", () => {
     const current = htmlEl.getAttribute("data-theme");
     applyTheme(current === "light" ? "dark" : "light");
@@ -38,6 +43,8 @@ const EYE_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none
 const EYE_OFF_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
 
 document.querySelectorAll(".toggle-pass").forEach((btn) => {
+  if (btn.dataset.passBound) return;
+  btn.dataset.passBound = "1";
   btn.addEventListener("click", () => {
     const targetId = btn.dataset.target || "loginPassword";
     const input = document.getElementById(targetId);
@@ -47,6 +54,17 @@ document.querySelectorAll(".toggle-pass").forEach((btn) => {
     btn.innerHTML = isHidden ? EYE_OFF_ICON_SVG : EYE_ICON_SVG;
     btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
   });
+});
+
+// Mobile Sign In <-> Create Account switcher
+const authDualCard = document.getElementById("authDualCard");
+document.getElementById("mobileShowRegisterBtn")?.addEventListener("click", () => {
+  authDualCard?.classList.add("mobile-show-register");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+document.getElementById("mobileBackToLoginBtn")?.addEventListener("click", () => {
+  authDualCard?.classList.remove("mobile-show-register");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 const authMessage = document.getElementById("authMessage");
@@ -66,37 +84,20 @@ function getRedirectForRole(role) {
   if (normalized === "admin" || normalized === "super_admin") {
     return "../admin/dashboard.html";
   }
-  if (normalized === "department head" || normalized === "approver") {
+  if (normalized === "department head" || normalized === "depthead" || normalized === "approver") {
     return "../approvals/dept_head.html";
   }
-  if (normalized === "warehouse section head") {
+  if (normalized === "warehouse head" || normalized === "warehouse section head" || normalized === "warehousecheck") {
     return "../approvals/warehouse_check.html";
   }
-  if (normalized === "budget officer") {
+  if (normalized === "budget officer" || normalized === "budget") {
     return "../approvals/budget_officer.html";
   }
-  if (normalized === "auditor") {
+  if (normalized === "internal auditor" || normalized === "auditor") {
     return "../approvals/auditor.html";
   }
-  if (normalized === "general manager") {
+  if (normalized === "general manager" || normalized === "gm") {
     return "../approvals/general_manager.html";
-  }
-  if (normalized === "approvals queue") {
-    return "../approvals/queue.html";
-  }
-  if (
-    normalized === "bac secretary" ||
-    normalized === "bac member" ||
-    normalized === "bac member 2" ||
-    normalized === "bac chairperson"
-  ) {
-    return "../bac/canvassing.html";
-  }
-  if (normalized === "purchaser") {
-    return "../procurement/po_hub.html";
-  }
-  if (normalized === "warehouse head") {
-    return "../warehouse/receiving.html";
   }
   return "../requestor/dashboard.html";
 }
@@ -235,9 +236,8 @@ async function renderQuickViewAccounts() {
 
   let activeAccounts = null;
   try {
-    const res = await fetch("../../php/auth/login_history.php", {
+    const res = await window.LeyecoData.fetch("auth/login_history", {
       method: "GET",
-      credentials: "same-origin",
       cache: "no-store",
     });
     const ct = res.headers.get("content-type") || "";
@@ -329,13 +329,78 @@ bindSafeBackdropClose(quickViewModal, () => {
 demoAccountsGrid?.addEventListener("click", (e) => {
   const pill = e.target.closest("[data-fill-email]");
   if (!pill) return;
-  document.getElementById("loginEmail").value = pill.dataset.fillEmail;
+  const emailEl = document.getElementById("loginEmail");
+  if (emailEl) {
+    emailEl.value = pill.dataset.fillEmail;
+    updateForgotPasswordVisibility(emailEl.value);
+  }
   quickViewModal?.classList.add("hidden");
   document.getElementById("loginPassword")?.focus();
   showAuthMessage(`Filled email ${pill.dataset.fillEmail} — enter your password to sign in.`);
 });
 
 const loginForm = document.getElementById("loginForm");
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+const loginEmailInput = document.getElementById("loginEmail");
+let forgotCheckTimer = null;
+let forgotCheckSeq = 0;
+
+function isLocalAccountActive(email) {
+  const norm = (email || "").trim().toLowerCase();
+  if (!norm) return false;
+  const accounts = window.LeyecoAuthCrypto?.getLocalAccounts
+    ? window.LeyecoAuthCrypto.getLocalAccounts()
+    : [];
+  const hit = accounts.find((a) => String(a.email || "").toLowerCase() === norm);
+  return Boolean(hit && hit.status === "active" && String(hit.role || "").trim() !== "");
+}
+
+async function updateForgotPasswordVisibility(rawEmail) {
+  if (!forgotPasswordLink) return;
+  const email = (rawEmail || "").trim();
+  const seq = ++forgotCheckSeq;
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    forgotPasswordLink.classList.add("hidden");
+    return;
+  }
+
+  try {
+    const res = await window.LeyecoData.fetch("auth/check_email_status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (seq !== forgotCheckSeq) return;
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
+      const data = await res.json();
+      forgotPasswordLink.classList.toggle("hidden", !data.active);
+      return;
+    }
+  } catch (err) {
+    // Offline fallback below
+  }
+
+  if (seq !== forgotCheckSeq) return;
+  forgotPasswordLink.classList.toggle("hidden", !isLocalAccountActive(email));
+}
+
+if (loginEmailInput && forgotPasswordLink) {
+  const scheduleCheck = () => {
+    clearTimeout(forgotCheckTimer);
+    forgotCheckTimer = setTimeout(() => {
+      updateForgotPasswordVisibility(loginEmailInput.value);
+    }, 220);
+  };
+  loginEmailInput.addEventListener("input", scheduleCheck);
+  loginEmailInput.addEventListener("change", () => updateForgotPasswordVisibility(loginEmailInput.value));
+  loginEmailInput.addEventListener("blur", () => updateForgotPasswordVisibility(loginEmailInput.value));
+  if (loginEmailInput.value.trim()) {
+    updateForgotPasswordVisibility(loginEmailInput.value);
+  }
+}
+
 if (loginForm) {
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -349,9 +414,8 @@ if (loginForm) {
     }
 
     try {
-      const res = await fetch("../../php/auth/login.php", {
+      const res = await window.LeyecoData.fetch("auth/login", {
         method: "POST",
-        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
@@ -403,240 +467,159 @@ if (loginForm) {
   });
 }
 
-const socialModal = document.getElementById("socialModal");
-const socialModalTitle = document.getElementById("socialModalTitle");
-const socialModalMessage = document.getElementById("socialModalMessage");
-const socialAuthForm = document.getElementById("socialAuthForm");
-const cancelSocialBtn = document.getElementById("cancelSocialBtn");
-const confirmSocialBtn = document.getElementById("confirmSocialBtn");
-let selectedProvider = "Email Account";
+let googleTokenClient = null;
+let activeGoogleBtn = null;
 
-function showSocialModalMessage(text, isError = false) {
-  if (!socialModalMessage) return;
-  socialModalMessage.textContent = text;
-  socialModalMessage.style.borderColor = isError ? "#ef4444" : "var(--primary)";
-  socialModalMessage.style.background = isError
-    ? "rgba(239, 68, 68, 0.14)"
-    : "rgba(29, 78, 216, 0.12)";
-  socialModalMessage.classList.remove("hidden");
+function setGoogleButtonBusy(btn, busy) {
+  if (!btn) return;
+  const labelSpan = btn.querySelector("span");
+  btn.disabled = busy;
+  if (labelSpan) {
+    labelSpan.textContent = busy ? "Connecting to Google..." : "Continue with Google";
+  }
 }
 
-function hideSocialModalMessage() {
-  socialModalMessage?.classList.add("hidden");
-}
-
-function tryOfflineSocialAuth({ provider, email, password, fullName, department, gender }) {
+function tryOfflineGoogleEmailLogin(email, picture) {
   const accounts = getLocalAccounts();
-  const existing = accounts.find((a) => (a.email || "").toLowerCase() === email.toLowerCase());
-
-  if (existing) {
-    if (!window.LeyecoAuthCrypto?.verifyPassword(existing, password)) {
-      return { ok: false, error: "Incorrect password for this existing LEYECO account." };
-    }
-    const check = tryLocalLogin(email, password);
-    if (!check.ok) return check;
-    return {
-      ok: true,
-      mode: "login",
-      user: Object.assign({}, check.user, { provider, authSource: "local_offline" }),
-    };
-  }
-
-  if (password.length < 6) {
-    return { ok: false, error: "Password must be at least 6 characters to register a new account." };
-  }
-  if (!fullName || !department) {
+  const match = accounts.find((a) => (a.email || "").toLowerCase() === String(email || "").toLowerCase());
+  if (!match) {
     return {
       ok: false,
-      error: "No existing account found for this email. Fill in Full Name and Department to submit for Administrator approval.",
+      error: `No LEYECO account found for ${email}. Please register first using Create Account.`,
     };
   }
-
-  const nowStr = new Date().toISOString().slice(0, 19).replace("T", " ");
-  accounts.push({
-    id: Date.now(),
-    full_name: fullName,
-    email,
-    password_hash: window.LeyecoAuthCrypto ? window.LeyecoAuthCrypto.hashPassword(email, password) : "",
-    department,
-    gender: gender === "female" ? "female" : "male",
-    role: "",
-    status: "pending",
-    created_at: nowStr,
-  });
-  window.LeyecoAuthCrypto?.saveLocalAccounts(accounts);
-
+  if (match.status === "pending" || match.status === "deactivated") {
+    return {
+      ok: false,
+      error: "Account status: Pending Admin Approval / Deactivated. Please wait for the Administrator to activate your account and assign your role.",
+    };
+  }
+  if (match.status !== "active") {
+    return {
+      ok: false,
+      error: "Account status: Inactive or Restricted (" + (match.status || "inactive") + "). Contact the Administrator.",
+    };
+  }
+  if (!match.role) {
+    return {
+      ok: false,
+      error: "Account status: Pending Admin Approval / Deactivated (No role assigned yet by the Administrator).",
+    };
+  }
   return {
     ok: true,
-    mode: "registered_pending",
-    message: `Account submitted via ${provider} for ${fullName} (${department}). Status: Pending Admin Approval / Deactivated until an Administrator activates your account and assigns your role.`,
+    user: {
+      id: match.id,
+      full_name: match.full_name,
+      email: match.email,
+      department: match.department,
+      gender: match.gender || "male",
+      role: match.role,
+      status: match.status,
+      avatarDataUrl: match.avatarDataUrl || picture || null,
+      provider: "Google",
+      authSource: "local_offline",
+    },
   };
 }
 
-if (socialModal) {
-  document.querySelectorAll(".social-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectedProvider = btn.dataset.provider || "Email Account";
-      socialModalTitle.textContent = `Continue with ${selectedProvider}`;
-      hideSocialModalMessage();
-      socialModal.classList.remove("hidden");
-      document.getElementById("socialEmail")?.focus();
+async function handleGoogleAccessToken(accessToken) {
+  try {
+    const res = await window.LeyecoData.fetch("auth/google_login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: accessToken }),
     });
-  });
 
-  cancelSocialBtn?.addEventListener("click", () => {
-    hideSocialModalMessage();
-    socialModal.classList.add("hidden");
-  });
-
-  bindSafeBackdropClose(socialModal, () => {
-    hideSocialModalMessage();
-    socialModal.classList.add("hidden");
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (quickViewModal && !quickViewModal.classList.contains("hidden")) {
-      quickViewModal.classList.add("hidden");
+    const ct = res.headers.get("content-type") || "";
+    if (ct.includes("application/json")) {
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        completeLogin(
+          Object.assign({}, data.user, {
+            provider: "Google",
+            authSource: "server",
+            redirect: data.redirect,
+          })
+        );
+        return;
+      }
+      if (res.status < 500) {
+        showAuthMessage(data.error || "Google sign-in failed.", true);
+        return;
+      }
     }
-    if (socialModal && !socialModal.classList.contains("hidden")) {
-      hideSocialModalMessage();
-      socialModal.classList.add("hidden");
+
+    // Offline fallback: verify token directly with Google userinfo endpoint
+    const gRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!gRes.ok) {
+      showAuthMessage("Unable to verify your Google / Gmail account.", true);
+      return;
     }
-  });
+    const profile = await gRes.json();
+    const offlineAttempt = tryOfflineGoogleEmailLogin(profile.email, profile.picture);
+    if (offlineAttempt.ok) {
+      completeLogin(offlineAttempt.user);
+    } else {
+      showAuthMessage(offlineAttempt.error, true);
+    }
+  } catch (err) {
+    showAuthMessage("Google sign-in failed. Please check your connection and try again.", true);
+  } finally {
+    setGoogleButtonBusy(activeGoogleBtn, false);
+    activeGoogleBtn = null;
+  }
+}
 
-  socialAuthForm?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    hideSocialModalMessage();
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && quickViewModal && !quickViewModal.classList.contains("hidden")) {
+    quickViewModal.classList.add("hidden");
+  }
+});
 
-    const email = (document.getElementById("socialEmail")?.value || "").trim();
-    const password = document.getElementById("socialPassword")?.value || "";
-    const fullName = (document.getElementById("socialName")?.value || "").trim();
-    const department = document.getElementById("socialDept")?.value || "Engineering";
-    const gender = document.getElementById("socialGender")?.value || "male";
-
-    if (!email || !password) {
-      showSocialModalMessage("Please enter both Email and Password.", true);
+document.querySelectorAll('.social-btn[data-provider="Google"]').forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const clientId = String(window.LEYECO_GOOGLE_CLIENT_ID || "").trim();
+    if (!clientId || clientId === "YOUR_GOOGLE_CLIENT_ID") {
+      showAuthMessage(
+        "Google Sign-In is not yet configured. Add your Google OAuth Client ID in js/google-config.js.",
+        true
+      );
       return;
     }
 
-    if (confirmSocialBtn) {
-      confirmSocialBtn.disabled = true;
-      confirmSocialBtn.textContent = "Verifying...";
+    if (!window.google?.accounts?.oauth2?.initTokenClient) {
+      showAuthMessage("Google Sign-In is still loading or blocked. Please check your internet connection and try again.", true);
+      return;
     }
 
-    try {
-      const res = await fetch("../../php/auth/social_login.php", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: selectedProvider,
-          email,
-          password,
-          full_name: fullName,
-          department,
-          gender,
-        }),
+    activeGoogleBtn = btn;
+    setGoogleButtonBusy(btn, true);
+
+    if (!googleTokenClient) {
+      googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "openid email profile",
+        callback: (tokenResponse) => {
+          if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+            setGoogleButtonBusy(activeGoogleBtn, false);
+            activeGoogleBtn = null;
+            if (tokenResponse?.error && tokenResponse.error !== "popup_closed_by_user") {
+              showAuthMessage("Google sign-in was cancelled or failed.", true);
+            }
+            return;
+          }
+          handleGoogleAccessToken(tokenResponse.access_token);
+        },
+        error_callback: () => {
+          setGoogleButtonBusy(activeGoogleBtn, false);
+          activeGoogleBtn = null;
+        },
       });
-
-      const ct = res.headers.get("content-type") || "";
-      if (ct.includes("application/json")) {
-        const data = await res.json();
-        if (res.ok && data.success) {
-          if (data.mode === "login" && data.user) {
-            socialModal.classList.add("hidden");
-            socialAuthForm.reset();
-            completeLogin(
-              Object.assign({}, data.user, {
-                provider: selectedProvider,
-                authSource: "server",
-                redirect: data.redirect,
-              })
-            );
-            return;
-          }
-          if (data.mode === "registered_pending") {
-            socialModal.classList.add("hidden");
-            socialAuthForm.reset();
-            showAuthMessage(data.message);
-            return;
-          }
-        }
-
-        if (res.status >= 500) {
-          const fallback = tryOfflineSocialAuth({
-            provider: selectedProvider,
-            email,
-            password,
-            fullName,
-            department,
-            gender,
-          });
-          if (fallback.ok && fallback.mode === "login") {
-            socialModal.classList.add("hidden");
-            socialAuthForm.reset();
-            completeLogin(fallback.user);
-            return;
-          }
-          if (fallback.ok && fallback.mode === "registered_pending") {
-            socialModal.classList.add("hidden");
-            socialAuthForm.reset();
-            showAuthMessage(fallback.message);
-            return;
-          }
-          showSocialModalMessage(fallback.error || "Authentication failed.", true);
-          return;
-        }
-
-        showSocialModalMessage(data.error || "Provider sign-in failed.", true);
-        return;
-      }
-
-      const fallback = tryOfflineSocialAuth({
-        provider: selectedProvider,
-        email,
-        password,
-        fullName,
-        department,
-        gender,
-      });
-      if (!fallback.ok) {
-        showSocialModalMessage(fallback.error, true);
-        return;
-      }
-      socialModal.classList.add("hidden");
-      socialAuthForm.reset();
-      if (fallback.mode === "login") {
-        completeLogin(fallback.user);
-      } else {
-        showAuthMessage(fallback.message);
-      }
-    } catch (err) {
-      const fallback = tryOfflineSocialAuth({
-        provider: selectedProvider,
-        email,
-        password,
-        fullName,
-        department,
-        gender,
-      });
-      if (!fallback.ok) {
-        showSocialModalMessage(fallback.error, true);
-        return;
-      }
-      socialModal.classList.add("hidden");
-      socialAuthForm.reset();
-      if (fallback.mode === "login") {
-        completeLogin(fallback.user);
-      } else {
-        showAuthMessage(fallback.message);
-      }
-    } finally {
-      if (confirmSocialBtn) {
-        confirmSocialBtn.disabled = false;
-        confirmSocialBtn.textContent = "Continue";
-      }
     }
+
+    googleTokenClient.requestAccessToken({ prompt: "select_account" });
   });
-}
+});

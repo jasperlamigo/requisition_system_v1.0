@@ -7,6 +7,69 @@
   const CHANGE_REQUESTS_KEY = 'leyeco_sig_change_requests_v1';
   const USERS_SIG_KEY = 'leyeco_users_signatures';
   const AVATARS_STORAGE_KEY = 'leyeco_avatars_v1';
+  const BUTTON_SOUND_KEY = 'leyeco_button_sound_v1';
+
+  let sharedAudioCtx = null;
+
+  function isButtonSoundEnabled() {
+    try {
+      return localStorage.getItem(BUTTON_SOUND_KEY) !== 'off';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function setButtonSoundEnabled(enabled) {
+    try {
+      localStorage.setItem(BUTTON_SOUND_KEY, enabled ? 'on' : 'off');
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
+  function playButtonClickSound() {
+    if (!isButtonSoundEnabled()) return;
+    try {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      const now = sharedAudioCtx.currentTime;
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch (e) {
+      // ignore audio errors
+    }
+  }
+
+  if (!global.__leyecoButtonSoundBound) {
+    global.__leyecoButtonSoundBound = true;
+    document.addEventListener(
+      'click',
+      (e) => {
+        const btn = e.target.closest(
+          'button, [role="button"], .menu-option-card, .icon-btn, .primary-3d-btn, .ghost-3d-btn, .danger-3d-btn, .notif-bell-btn, .popover-action-btn, .settings-icon-btn'
+        );
+        if (!btn || btn.disabled) return;
+        if (btn.id === 'toggleButtonSoundBtn') return;
+        playButtonClickSound();
+      },
+      true
+    );
+  }
 
   /* --------------------------------------------------------------------------
    * Role-Based Portal Access Matrix & Server/Client Session Guard
@@ -14,31 +77,21 @@
   const PORTAL_ROLE_GUARD_RULES = [
     { match: '/admin/dashboard.html', allowed: ['admin', 'super_admin'] },
     { match: '/requestor/dashboard.html', allowed: ['requestor', 'requester'] },
-    { match: '/approvals/dept_head.html', allowed: ['department head', 'approver'] },
-    { match: '/approvals/warehouse_check.html', allowed: ['warehouse section head', 'warehouse head'] },
-    { match: '/approvals/budget_officer.html', allowed: ['budget officer'] },
-    { match: '/approvals/auditor.html', allowed: ['auditor'] },
-    { match: '/approvals/general_manager.html', allowed: ['general manager'] },
-    { match: '/approvals/queue.html', allowed: ['approvals queue', 'admin'] },
-    { match: '/bac/canvassing.html', allowed: ['bac secretary', 'bac member', 'bac member 2', 'bac chairperson'] },
-    { match: '/procurement/po_hub.html', allowed: ['purchaser'] },
-    { match: '/warehouse/receiving.html', allowed: ['warehouse head', 'warehouse section head'] },
+    { match: '/approvals/dept_head.html', allowed: ['department head', 'depthead', 'approver'] },
+    { match: '/approvals/warehouse_check.html', allowed: ['warehouse head', 'warehouse section head', 'warehousecheck'] },
+    { match: '/approvals/budget_officer.html', allowed: ['budget officer', 'budget'] },
+    { match: '/approvals/auditor.html', allowed: ['internal auditor', 'auditor'] },
+    { match: '/approvals/general_manager.html', allowed: ['general manager', 'gm'] },
   ];
 
   function getPortalRedirectForRole(role) {
     const norm = String(role || '').trim().toLowerCase();
     if (norm === 'admin' || norm === 'super_admin') return '../admin/dashboard.html';
-    if (norm === 'department head' || norm === 'approver') return '../approvals/dept_head.html';
-    if (norm === 'warehouse section head') return '../approvals/warehouse_check.html';
-    if (norm === 'budget officer') return '../approvals/budget_officer.html';
-    if (norm === 'auditor') return '../approvals/auditor.html';
-    if (norm === 'general manager') return '../approvals/general_manager.html';
-    if (norm === 'approvals queue') return '../approvals/queue.html';
-    if (norm === 'bac secretary' || norm === 'bac member' || norm === 'bac member 2' || norm === 'bac chairperson') {
-      return '../bac/canvassing.html';
-    }
-    if (norm === 'purchaser') return '../procurement/po_hub.html';
-    if (norm === 'warehouse head') return '../warehouse/receiving.html';
+    if (norm === 'department head' || norm === 'depthead' || norm === 'approver') return '../approvals/dept_head.html';
+    if (norm === 'warehouse head' || norm === 'warehouse section head' || norm === 'warehousecheck') return '../approvals/warehouse_check.html';
+    if (norm === 'budget officer' || norm === 'budget') return '../approvals/budget_officer.html';
+    if (norm === 'internal auditor' || norm === 'auditor') return '../approvals/auditor.html';
+    if (norm === 'general manager' || norm === 'gm') return '../approvals/general_manager.html';
     return '../requestor/dashboard.html';
   }
 
@@ -47,12 +100,21 @@
     return PORTAL_ROLE_GUARD_RULES.find((r) => path.endsWith(r.match)) || null;
   }
 
-  function isRoleAllowedOnCurrentPortal(role) {
+  function isRoleAllowedOnCurrentPortal(userOrRole) {
     const rule = findCurrentPortalRule();
     if (!rule) return true;
-    const norm = String(role || '').trim().toLowerCase();
-    if (!norm) return false;
-    return rule.allowed.includes(norm);
+    const rolesToCheck = [];
+    if (userOrRole && typeof userOrRole === 'object') {
+      if (userOrRole.role) rolesToCheck.push(String(userOrRole.role).trim().toLowerCase());
+      if (userOrRole.secondary_role) rolesToCheck.push(String(userOrRole.secondary_role).trim().toLowerCase());
+    } else {
+      const norm = String(userOrRole || '').trim().toLowerCase();
+      if (norm) rolesToCheck.push(norm);
+      const cached = readCachedSessionUser();
+      if (cached?.secondary_role) rolesToCheck.push(String(cached.secondary_role).trim().toLowerCase());
+    }
+    if (!rolesToCheck.length) return false;
+    return rolesToCheck.some((r) => rule.allowed.includes(r));
   }
 
   function readCachedSessionUser() {
@@ -75,15 +137,14 @@
     // Immediate client check before full paint
     if (!cachedUser) {
       document.documentElement.style.visibility = 'hidden';
-    } else if (!isRoleAllowedOnCurrentPortal(cachedUser.role)) {
+    } else if (!isRoleAllowedOnCurrentPortal(cachedUser)) {
       window.location.replace(getPortalRedirectForRole(cachedUser.role));
       return;
     }
 
     try {
-      const res = await fetch('../../php/auth/session.php', {
+      const res = await window.LeyecoData.fetch('auth/session', {
         method: 'GET',
-        credentials: 'same-origin',
         cache: 'no-store',
       });
       const contentType = res.headers.get('content-type') || '';
@@ -102,7 +163,7 @@
             localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(map));
           }
 
-          if (!isRoleAllowedOnCurrentPortal(srvUser.role)) {
+          if (!isRoleAllowedOnCurrentPortal(srvUser)) {
             window.location.replace(data.redirect || getPortalRedirectForRole(srvUser.role));
             return;
           }
@@ -136,7 +197,7 @@
       return;
     }
 
-    if (!isRoleAllowedOnCurrentPortal(cachedUser.role)) {
+    if (!isRoleAllowedOnCurrentPortal(cachedUser)) {
       window.location.replace(getPortalRedirectForRole(cachedUser.role));
       return;
     }
@@ -341,9 +402,8 @@
       // ignore
     }
 
-    fetch('../../php/auth/profile.php', {
+    window.LeyecoData.fetch('auth/profile', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'upload_avatar', avatar_data_url: dataUrl }),
     }).catch(() => null);
@@ -403,9 +463,8 @@
 
   async function logoutUser() {
     try {
-      await fetch('../../php/auth/logout.php', {
+      await window.LeyecoData.fetch('auth/logout', {
         method: 'POST',
-        credentials: 'same-origin',
       });
     } catch (e) {
       // ignore offline error
@@ -544,14 +603,9 @@
 
     const wrapper = document.createElement('div');
     wrapper.innerHTML = `
-      <!-- SETTINGS MODAL (Strict Separation: NO Dark Mode, NO Log Out) -->
+      <!-- SETTINGS CARD (Compact, anchored below Settings icon, no title) -->
       <div id="globalSettingsModal" class="global-settings-backdrop hidden">
-        <div class="global-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle">
-          <div class="global-settings-head">
-            <h3 id="globalSettingsTitle">Settings</h3>
-            <button type="button" id="closeGlobalSettingsBtn" class="ghost-3d-btn">Back</button>
-          </div>
-
+        <div class="global-settings-dialog" role="dialog" aria-modal="true" aria-label="Settings">
           <div id="globalSettingsFeedback" class="alert-banner hidden"></div>
 
           <div class="global-settings-icon-row">
@@ -565,6 +619,21 @@
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="settings-icon-item" data-label="Button Sound: On" id="soundSettingsItem">
+              <button
+                type="button"
+                id="toggleButtonSoundBtn"
+                class="ghost-3d-btn settings-icon-btn"
+                aria-label="Toggle Button Sound"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
                 </svg>
               </button>
             </div>
@@ -592,39 +661,48 @@
       <div id="globalSigChangeModal" class="global-settings-backdrop hidden">
         <div class="global-settings-dialog" style="max-width: 560px;" role="dialog" aria-modal="true" aria-labelledby="globalSigChangeTitle">
           <div class="global-settings-head">
-            <div>
-              <span class="eyebrow">Admin Signature Registry</span>
-              <h3 id="globalSigChangeTitle">Request Signature Change</h3>
-              <p>Draw your proposed signature and state your reason. Admin approval is required before replacing your active signature.</p>
-            </div>
-            <button type="button" id="closeSigChangeModalBtn" class="ghost-3d-btn">Back</button>
+            <h3 id="globalSigChangeTitle">Signature Change</h3>
+            <button type="button" id="closeSigChangeModalBtn" class="ghost-3d-btn" aria-label="Close" title="Close">&#10005;</button>
           </div>
 
           <div id="globalSigChangeBanner" class="alert-banner hidden"></div>
 
           <form id="globalSigChangeForm" style="display:flex; flex-direction:column; gap:0.85rem;">
             <div class="field-group" style="display:flex; flex-direction:column; gap:0.35rem;">
-              <label for="globalSigNewName" style="font-size:0.82rem; font-weight:700;">New Legal Name (Optional)</label>
+              <label for="globalSigNewName" style="font-size:0.82rem; font-weight:700;">Name</label>
               <input type="text" id="globalSigNewName" class="global-settings-input" placeholder="Leave blank to keep your current name" />
             </div>
 
             <div class="field-group" style="display:flex; flex-direction:column; gap:0.35rem;">
-              <label for="globalSigReason" style="font-size:0.82rem; font-weight:700;">Reason for Signature Change (Required)</label>
+              <label for="globalSigReason" style="font-size:0.82rem; font-weight:700;">Reason</label>
               <textarea id="globalSigReason" class="global-settings-textarea" rows="2" placeholder="State the reason for updating your specimen signature..." required></textarea>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:0.45rem;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:700;">Proposed New Signature Pad</span>
-                <small style="font-size:0.74rem; color:var(--text-muted);">Mouse, touch, or stylus</small>
+            <div class="req-sig-block">
+              <div class="req-sig-head" style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>New Signature</strong>
+                <button type="button" id="clearGlobalSigChangeBtn" class="ghost-3d-btn" aria-label="Clear Signature" title="Clear Signature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path><path d="M6 11l7 7"></path></svg></button>
               </div>
-              <canvas id="globalSigChangeCanvas" class="global-sig-canvas"></canvas>
+              <div class="req-sig-split">
+                <div class="req-sig-pad-card">
+                  <canvas id="globalSigChangeCanvas" class="global-sig-canvas req-sig-canvas"></canvas>
+                </div>
+
+                <div id="globalSigLivePreviewBox" class="req-sig-preview-card">
+                  <div class="req-sig-preview-label">Live View</div>
+                  <div class="fm-sig-stage">
+                    <div class="fm-sig-ink-slot">
+                      <img id="globalSigLivePreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                    </div>
+                    <div class="fm-sig-name" id="globalSigLivePreviewName">STAFF REQUESTOR</div>
+                    <div class="fm-sig-role">Signature Over Printed Name</div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="global-modal-actions">
-              <button type="button" id="clearGlobalSigChangeBtn" class="ghost-3d-btn">Clear</button>
-              <button type="button" id="cancelGlobalSigChangeBtn" class="ghost-3d-btn">Back</button>
-              <button type="submit" class="primary-3d-btn">Submit Request</button>
+              <button type="submit" class="primary-3d-btn" aria-label="Submit" title="Submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
             </div>
           </form>
         </div>
@@ -663,6 +741,30 @@
       });
     }
 
+    const settingsDialog = settingsModal?.querySelector('.global-settings-dialog');
+    let settingsHoverCloseTimer = null;
+
+    function cancelSettingsHoverClose() {
+      if (settingsHoverCloseTimer) {
+        clearTimeout(settingsHoverCloseTimer);
+        settingsHoverCloseTimer = null;
+      }
+    }
+
+    function scheduleSettingsHoverClose() {
+      cancelSettingsHoverClose();
+      settingsHoverCloseTimer = setTimeout(() => {
+        settingsModal?.classList.add('hidden');
+      }, 180);
+    }
+
+    settingsDialog?.addEventListener('mouseenter', cancelSettingsHoverClose);
+    settingsDialog?.addEventListener('mouseleave', scheduleSettingsHoverClose);
+    if (settingsModal) {
+      settingsModal.__cancelHoverClose = cancelSettingsHoverClose;
+      settingsModal.__scheduleHoverClose = scheduleSettingsHoverClose;
+    }
+
     document.getElementById('closeGlobalSettingsBtn')?.addEventListener('click', () => {
       settingsModal?.classList.add('hidden');
     });
@@ -670,6 +772,44 @@
     bindBackdropDismiss(settingsModal, () => {
       settingsModal?.classList.add('hidden');
     });
+
+    function updateGlobalSigLivePreview() {
+      const nameInput = document.getElementById('globalSigNewName');
+      const previewNameEl = document.getElementById('globalSigLivePreviewName');
+      const previewImgEl = document.getElementById('globalSigLivePreviewImg');
+      if (previewNameEl) {
+        const identity = resolveUserIdentity();
+        const typed = (nameInput?.value || '').trim();
+        previewNameEl.textContent = (typed || identity.name || 'STAFF REQUESTOR').toUpperCase();
+      }
+      if (previewImgEl && sigChangePad) {
+        if (!sigChangePad.isEmpty()) {
+          previewImgEl.src = sigChangePad.toDataURL();
+          previewImgEl.classList.remove('hidden');
+        } else {
+          previewImgEl.removeAttribute('src');
+          previewImgEl.classList.add('hidden');
+        }
+      }
+    }
+
+    document.getElementById('globalSigNewName')?.addEventListener('input', updateGlobalSigLivePreview);
+    if (sigCanvas) {
+      let globalSigRaf = 0;
+      const scheduleGlobalSigPreview = () => {
+        if (globalSigRaf) return;
+        globalSigRaf = requestAnimationFrame(() => {
+          globalSigRaf = 0;
+          updateGlobalSigLivePreview();
+        });
+      };
+      ['pointerdown', 'pointermove', 'mousedown', 'mousemove', 'touchstart', 'touchmove'].forEach((evt) => {
+        sigCanvas.addEventListener(evt, scheduleGlobalSigPreview, { passive: true });
+      });
+      ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach((evt) => {
+        sigCanvas.addEventListener(evt, () => setTimeout(updateGlobalSigLivePreview, 10));
+      });
+    }
 
     function openSigChangeModal() {
       settingsModal?.classList.add('hidden');
@@ -682,10 +822,47 @@
           sigChangePad.clear();
           sigChangePad.resize();
         }
+        updateGlobalSigLivePreview();
       });
     }
 
     document.getElementById('openSigChangeModalBtn')?.addEventListener('click', openSigChangeModal);
+
+    const soundBtn = document.getElementById('toggleButtonSoundBtn');
+    const soundItem = document.getElementById('soundSettingsItem');
+    const SPEAKER_ON_SVG = `
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>`;
+    const SPEAKER_OFF_SVG = `
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>`;
+
+    function syncSoundToggleUI() {
+      const enabled = isButtonSoundEnabled();
+      if (soundBtn) {
+        soundBtn.innerHTML = enabled ? SPEAKER_ON_SVG : SPEAKER_OFF_SVG;
+        soundBtn.classList.toggle('primary-3d-btn', enabled);
+        soundBtn.classList.toggle('ghost-3d-btn', !enabled);
+        soundBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      }
+      if (soundItem) {
+        soundItem.setAttribute('data-label', enabled ? 'Button Sound: On' : 'Button Sound: Off');
+      }
+    }
+
+    syncSoundToggleUI();
+    soundBtn?.addEventListener('click', () => {
+      const next = !isButtonSoundEnabled();
+      setButtonSoundEnabled(next);
+      syncSoundToggleUI();
+      if (next) playButtonClickSound();
+    });
 
     function closeSigChangeModal() {
       sigChangeModal?.classList.add('hidden');
@@ -698,6 +875,7 @@
     document.getElementById('clearGlobalSigChangeBtn')?.addEventListener('click', () => {
       sigBanner?.classList.add('hidden');
       sigChangePad?.clear();
+      updateGlobalSigLivePreview();
     });
 
     document.getElementById('globalSigChangeForm')?.addEventListener('submit', (e) => {
@@ -775,9 +953,8 @@
       const identity = resolveUserIdentity();
 
       try {
-        await fetch('../../php/auth/profile.php', {
+        await window.LeyecoData.fetch('auth/profile', {
           method: 'POST',
-          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'delete_account' }),
         });
@@ -825,10 +1002,25 @@
     });
   }
 
-  function openSettingsModal() {
+  function openSettingsModal(anchorEl = null) {
     ensureSettingsModals();
     document.getElementById('globalSettingsFeedback')?.classList.add('hidden');
-    document.getElementById('globalSettingsModal')?.classList.remove('hidden');
+    const modal = document.getElementById('globalSettingsModal');
+    const dialog = modal?.querySelector('.global-settings-dialog');
+    if (dialog) {
+      const targetEl = anchorEl || document.getElementById('popoverSettingsBtn') || document.getElementById('userPillBtn');
+      const rect = targetEl ? targetEl.getBoundingClientRect() : null;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        const top = Math.min(Math.max(12, Math.round(rect.bottom + 36)), window.innerHeight - 110);
+        const right = Math.max(12, Math.round(window.innerWidth - rect.right));
+        dialog.style.top = `${top}px`;
+        dialog.style.right = `${right}px`;
+      } else {
+        dialog.style.top = '72px';
+        dialog.style.right = '16px';
+      }
+    }
+    modal?.classList.remove('hidden');
   }
 
   function openSignatureChangeModal() {
@@ -1390,8 +1582,57 @@
     });
   }
 
+  function initTopbarTabScrollBars() {
+    document.querySelectorAll('.workspace-toolbar.req-top-nav-bar').forEach((bar) => {
+      if (bar.parentElement?.classList.contains('tab-bar-shell')) return;
+      const shell = document.createElement('div');
+      shell.className = 'tab-bar-shell no-print';
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'tab-scroll-btn prev';
+      prevBtn.setAttribute('aria-label', 'Scroll tabs left');
+      prevBtn.setAttribute('title', 'Previous tabs');
+      prevBtn.innerHTML = '&#8249;';
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'tab-scroll-btn next';
+      nextBtn.setAttribute('aria-label', 'Scroll tabs right');
+      nextBtn.setAttribute('title', 'More tabs');
+      nextBtn.innerHTML = '&#8250;';
+
+      bar.parentNode.insertBefore(shell, bar);
+      shell.appendChild(prevBtn);
+      shell.appendChild(bar);
+      shell.appendChild(nextBtn);
+
+      const syncArrows = () => {
+        const overflow = bar.scrollWidth > bar.clientWidth + 4;
+        prevBtn.classList.toggle('hidden', !overflow);
+        nextBtn.classList.toggle('hidden', !overflow);
+        if (overflow) {
+          prevBtn.disabled = bar.scrollLeft <= 2;
+          nextBtn.disabled = bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 2;
+        }
+      };
+
+      prevBtn.addEventListener('click', () => {
+        bar.scrollBy({ left: -220, behavior: 'smooth' });
+      });
+      nextBtn.addEventListener('click', () => {
+        bar.scrollBy({ left: 220, behavior: 'smooth' });
+      });
+      bar.addEventListener('scroll', syncArrows, { passive: true });
+      window.addEventListener('resize', syncArrows);
+      requestAnimationFrame(syncArrows);
+      setTimeout(syncArrows, 120);
+    });
+  }
+
   function initTopbarUserPopover() {
     initBurgerHoverMenu();
+    initTopbarTabScrollBars();
     const container = document.querySelector('.topbar-actions');
     if (!container) return;
 
@@ -1426,8 +1667,18 @@
               >&#9881;&#xFE0E;</button>
 
               <div class="notif-settings-dropdown hidden" id="notifSettingsDropdown" role="menu">
-                <button type="button" id="notifMarkAllBtn" class="notif-menu-action-btn" role="menuitem">Mark all read</button>
-                <button type="button" id="notifHistoryBtn" class="notif-menu-action-btn" role="menuitem">View Notification History</button>
+                <button type="button" id="notifMarkAllBtn" class="notif-menu-action-btn" role="menuitem" title="Mark all read" aria-label="Mark all read">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6L7 17l-5-5"></path>
+                    <path d="M22 10l-7.5 7.5L13 16"></path>
+                  </svg>
+                </button>
+                <button type="button" id="notifHistoryBtn" class="notif-menu-action-btn" role="menuitem" title="View Notification History" aria-label="View Notification History">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
@@ -1564,6 +1815,28 @@
       notifBtn.setAttribute('aria-expanded', 'true');
       renderTopbarNotifications();
     });
+
+    let notifOptionsHoverTimer = null;
+    function openNotifOptionsMenu() {
+      if (notifOptionsHoverTimer) {
+        clearTimeout(notifOptionsHoverTimer);
+        notifOptionsHoverTimer = null;
+      }
+      settingsDropdown?.classList.remove('hidden');
+      settingsWrap?.classList.add('open');
+      settingsBtn?.setAttribute('aria-expanded', 'true');
+    }
+    function scheduleNotifOptionsClose() {
+      if (notifOptionsHoverTimer) clearTimeout(notifOptionsHoverTimer);
+      notifOptionsHoverTimer = setTimeout(() => {
+        settingsDropdown?.classList.add('hidden');
+        settingsWrap?.classList.remove('open');
+        settingsBtn?.setAttribute('aria-expanded', 'false');
+      }, 160);
+    }
+
+    settingsWrap?.addEventListener('mouseenter', openNotifOptionsMenu);
+    settingsWrap?.addEventListener('mouseleave', scheduleNotifOptionsClose);
 
     settingsBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1710,10 +1983,31 @@
       e.target.value = '';
     });
 
-    document.getElementById('popoverSettingsBtn')?.addEventListener('click', () => {
-      closeUserPopoverImmediately(true);
-      userHoverOpenedAt = 0;
-      openSettingsModal();
+    const popoverSettingsBtn = document.getElementById('popoverSettingsBtn');
+    popoverSettingsBtn?.addEventListener('mouseenter', (e) => {
+      const modal = document.getElementById('globalSettingsModal');
+      modal?.__cancelHoverClose?.();
+      openSettingsModal(e.currentTarget);
+    });
+    popoverSettingsBtn?.addEventListener('mouseleave', () => {
+      const modal = document.getElementById('globalSettingsModal');
+      modal?.__scheduleHoverClose?.();
+    });
+    popoverSettingsBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const modal = document.getElementById('globalSettingsModal');
+      modal?.__cancelHoverClose?.();
+      openSettingsModal(e.currentTarget);
+    });
+
+    document.addEventListener('click', (e) => {
+      const modal = document.getElementById('globalSettingsModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        const dialog = modal.querySelector('.global-settings-dialog');
+        if (dialog && !dialog.contains(e.target) && !popoverSettingsBtn?.contains(e.target)) {
+          modal.classList.add('hidden');
+        }
+      }
     });
 
     renderTopbarNotifications();

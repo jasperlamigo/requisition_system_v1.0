@@ -32,6 +32,15 @@
   // Signature Pad (`Requested by`)
   const requestorSigCanvas = document.getElementById('requestorSigCanvas');
   const clearReqSigBtn = document.getElementById('clearReqSigBtn');
+  const liveReqSigPreviewImg = document.getElementById('liveReqSigPreviewImg');
+  const liveReqSigPreviewName = document.getElementById('liveReqSigPreviewName');
+  const submittedFormSection = document.getElementById('submittedFormSection');
+  const submittedFormTitle = document.getElementById('submittedFormTitle');
+  const submittedFormBanner = document.getElementById('submittedFormBanner');
+  const submittedFormContainer = document.getElementById('submittedFormContainer');
+  const printSubmittedFormBtn = document.getElementById('printSubmittedFormBtn');
+  const newReqFromFormBtn = document.getElementById('newReqFromFormBtn');
+  const backToTrackerBtn = document.getElementById('backToTrackerBtn');
   const requestorSigPad = Store.createSignaturePad(requestorSigCanvas);
 
   // Live FM-PUR-05 Preview Modal
@@ -67,23 +76,23 @@
       empty: 'No pending approval requisitions found.',
     },
     returned: {
-      heading: 'Returned / Disapproved',
-      subheading: 'Inspect remarks from approvers on returned or disapproved requisitions.',
-      title: 'Returned / Disapproved Requisitions',
+      heading: 'Returned',
+      subheading: 'Inspect remarks from approvers on returned requisitions.',
+      title: 'Returned Requisitions',
       hint: 'Requests returned with approver comments for revision or review',
       empty: 'No returned or disapproved requisitions.',
     },
     approved: {
-      heading: 'Approved / Ready for BAC',
-      subheading: 'View requisitions cleared by the General Manager and ready for BAC Canvassing.',
-      title: 'Approved / Ready for BAC Requisitions',
+      heading: 'Approved',
+      subheading: 'View requisitions cleared by the General Manager.',
+      title: 'Approved Requisitions',
       hint: 'Completed FM-PUR-05 forms signed by the General Manager',
       empty: 'No approved requisitions ready for BAC yet.',
     },
     history: {
       heading: 'Requisition History',
       subheading: 'Complete log of all submitted, ongoing, returned, and approved FM-PUR-05 requisitions.',
-      title: 'Requisition History (All Records)',
+      title: 'Requisition History',
       hint: 'Search across all submitted requisitions and inspect official FM-PUR-05 signatures',
       empty: 'No requisition history records found.',
     },
@@ -148,9 +157,69 @@
   /* --------------------------------------------------------------------------
    * Single-View Swapping (`create`, `menu`, `pending`, `returned`, `approved`, `history`)
    * ----------------------------------------------------------------------- */
+  function updateLiveReqPreview() {
+    if (liveReqSigPreviewName) {
+      const n = (reqRequestorNameInput?.value || '').trim();
+      liveReqSigPreviewName.textContent = (n || 'STAFF REQUESTOR').toUpperCase();
+    }
+    if (liveReqSigPreviewImg && requestorSigPad) {
+      if (!requestorSigPad.isEmpty()) {
+        liveReqSigPreviewImg.src = requestorSigPad.toDataURL();
+        liveReqSigPreviewImg.classList.remove('hidden');
+      } else {
+        liveReqSigPreviewImg.removeAttribute('src');
+        liveReqSigPreviewImg.classList.add('hidden');
+      }
+    }
+  }
+
+  reqRequestorNameInput?.addEventListener('input', updateLiveReqPreview);
+  if (requestorSigCanvas) {
+    let sigPreviewRaf = 0;
+    const scheduleLiveSigPreview = () => {
+      if (sigPreviewRaf) return;
+      sigPreviewRaf = requestAnimationFrame(() => {
+        sigPreviewRaf = 0;
+        updateLiveReqPreview();
+      });
+    };
+    ['pointerdown', 'pointermove', 'mousedown', 'mousemove', 'touchstart', 'touchmove'].forEach((evt) => {
+      requestorSigCanvas.addEventListener(evt, scheduleLiveSigPreview, { passive: true });
+    });
+    ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach((evt) => {
+      requestorSigCanvas.addEventListener(evt, () => setTimeout(updateLiveReqPreview, 10));
+    });
+  }
+
+  function showSubmittedFormView(req, bannerMsg = '') {
+    if (!req || !submittedFormSection || !submittedFormContainer) return;
+    activeView = 'form';
+    createRequisitionSection?.classList.add('hidden');
+    trackerSection?.classList.add('hidden');
+    submittedFormSection.classList.remove('hidden');
+
+    if (submittedFormTitle) {
+      submittedFormTitle.textContent = '';
+    }
+    if (renderForm) {
+      renderForm(submittedFormContainer, req);
+    }
+    if (bannerMsg) {
+      showBanner(submittedFormBanner, bannerMsg);
+    } else {
+      submittedFormBanner?.classList.add('hidden');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  printSubmittedFormBtn?.addEventListener('click', () => window.print());
+  newReqFromFormBtn?.addEventListener('click', () => setActiveView('create'));
+  backToTrackerBtn?.addEventListener('click', () => setActiveView('pending'));
+
   function setActiveView(view) {
     activeView = VIEW_META[view] && view !== 'menu' ? view : lastNonMenuView || 'create';
     lastNonMenuView = activeView;
+    submittedFormSection?.classList.add('hidden');
     const meta = VIEW_META[activeView];
 
     if (workspaceHeading) workspaceHeading.textContent = meta.heading;
@@ -206,11 +275,11 @@
     const cost = initial ? Number(initial.est_unit_cost ?? initial.cost ?? 0).toFixed(2) : '0.00';
     const rem = initial ? escapeHtml(initial.remarks || '') : '';
     tr.innerHTML = `
-      <td><input type="text" class="item-desc" placeholder="Item description / specs" value="${desc}" required /></td>
+      <td><textarea class="item-desc" rows="1" placeholder="Item description / specs" required>${desc}</textarea></td>
       <td><input type="text" class="item-unit" placeholder="unit" value="${unit}" required /></td>
       <td><input type="number" class="item-qty" min="1" value="${qty}" required /></td>
       <td><input type="number" class="item-cost" min="0" step="0.01" value="${cost}" required /></td>
-      <td><input type="text" class="item-remarks" placeholder="Optional note" value="${rem}" /></td>
+      <td><textarea class="item-remarks" rows="1" placeholder="Optional note">${rem}</textarea></td>
       <td class="item-subtotal">₱0.00</td>
       <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -240,6 +309,7 @@
 
   clearReqSigBtn?.addEventListener('click', () => {
     requestorSigPad?.clear();
+    updateLiveReqPreview();
   });
 
   function resetEditModeUI() {
@@ -248,10 +318,10 @@
       createFormTitleEl.textContent = 'Create Official Requisition Form (FM-PUR-05)';
     }
     if (submitReqBtn) {
-      submitReqBtn.textContent = 'Submit';
+      submitReqBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
     }
     if (clearFormBtn) {
-      clearFormBtn.textContent = 'Clear Form';
+      clearFormBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>';
     }
   }
 
@@ -312,8 +382,32 @@
   /* --------------------------------------------------------------------------
    * Render Badges, Filtered Table & Live FM-PUR-05 Modal
    * ----------------------------------------------------------------------- */
+  function getCurrentRequestorIdentity() {
+    let user = null;
+    try {
+      user = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
+    } catch (e) {
+      user = null;
+    }
+    const name = String(user?.full_name || user?.name || document.body.dataset.userName || reqRequestorNameInput?.value || '')
+      .trim()
+      .toLowerCase();
+    const email = String(user?.email || '').trim().toLowerCase();
+    const id = user?.id ? Number(user.id) : null;
+    return { name, email, id };
+  }
+
+  function isMyRequisition(req) {
+    if (!req) return false;
+    const me = getCurrentRequestorIdentity();
+    if (me.id && req.created_by_id && Number(req.created_by_id) === me.id) return true;
+    if (me.email && req.requestor_email && String(req.requestor_email).trim().toLowerCase() === me.email) return true;
+    if (me.name && req.requestor && String(req.requestor).trim().toLowerCase() === me.name) return true;
+    return false;
+  }
+
   function renderRequisitionsTable() {
-    const allReqs = Store.getRequisitions();
+    const allReqs = Store.getRequisitions().filter(isMyRequisition);
     const pendingReqs = allReqs.filter((r) => classifyStatus(r.status) === 'pending');
     const returnedReqs = allReqs.filter((r) => classifyStatus(r.status) === 'returned');
     const approvedReqs = allReqs.filter((r) => classifyStatus(r.status) === 'approved');
@@ -393,7 +487,7 @@
                 }
                 ${
                   canCancel
-                    ? `<button type="button" class="danger-3d-btn" data-cancel-req-id="${r.id}">Cancel</button>`
+                    ? `<button type="button" class="danger-3d-btn" data-cancel-req-id="${r.id}" aria-label="Cancel" title="Cancel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></button>`
                     : ''
                 }
               </div>
@@ -413,31 +507,14 @@
     activeModalReqId = req.id;
     activeModalControlNo = req.rf_control_no;
     if (fmModalTitle) {
-      fmModalTitle.textContent = `Official Requisition Form (FM-PUR-05) — ${req.rf_control_no}`;
+      fmModalTitle.textContent = '';
     }
 
     renderForm(fmModalFormContainer, req);
 
-    const history = req.approval_history || [];
     if (fmModalRemarksBox) {
-      if (history.length) {
-        fmModalRemarksBox.classList.remove('hidden');
-        fmModalRemarksBox.innerHTML = `
-          <strong>Live Signatory &amp; Remarks Audit Trail</strong>
-          ${history
-            .map(
-              (h) => `
-            <div class="fm-remark-line">
-              <span><strong>${escapeHtml(h.approverName)}</strong> (${escapeHtml(h.role)}) — ${escapeHtml(h.action)}</span>
-              <small style="color: var(--text-muted);">${escapeHtml(h.timestamp)}</small>
-              ${h.remarks ? `<div style="width: 100%; color: var(--text-muted);">Remarks: ${escapeHtml(h.remarks)}</div>` : ''}
-            </div>`
-            )
-            .join('')}
-        `;
-      } else {
-        fmModalRemarksBox.classList.add('hidden');
-      }
+      fmModalRemarksBox.classList.add('hidden');
+      fmModalRemarksBox.innerHTML = '';
     }
 
     fmFormModal?.classList.remove('hidden');
@@ -550,11 +627,10 @@
       clearFormBtn?.click();
       renderRequisitionsTable();
       if (updated) {
-        showBanner(
-          reqBanner,
+        showSubmittedFormView(
+          updated,
           `Requisition ${updated.rf_control_no} revised, re-signed, and resubmitted to Department Head!`
         );
-        openFmModal(updated.id);
       }
       return;
     }
@@ -568,14 +644,13 @@
     });
 
     clearFormBtn?.click();
+    updateLiveReqPreview();
     renderRequisitionsTable();
 
-    showBanner(
-      reqBanner,
-      `Requisition ${created.rf_control_no} submitted! Your e-signature is placed on FM-PUR-05 and routed to Department Head.`
+    showSubmittedFormView(
+      created,
+      `Requisition ${created.rf_control_no} submitted! Your e-signature is placed directly above your name on FM-PUR-05.`
     );
-
-    openFmModal(created.id);
   });
 
   /* --------------------------------------------------------------------------
@@ -604,6 +679,7 @@
   window.addEventListener('leyeco:navigate', (e) => applyNotificationRoute(e.detail));
 
   loadCurrentRequestorIdentity();
+  updateLiveReqPreview();
   recalculateTotals();
   setActiveView('create');
   const pendingNav = window.LeyecoUserPopover?.consumePendingNavigation?.();

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1d4ed8">
-  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png">
-  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png">
+  <meta name="theme-color" content="#d97706">
+  <link rel="icon" type="image/webp" href="../../assets/leyeco-logo.webp">
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.webp">
   <link rel="manifest" href="../../manifest.webmanifest">
   <title>LEYECO III — Forgot Password</title>
   <link rel="stylesheet" href="../../css/theme.css">
@@ -16,17 +16,10 @@
   <div class="bg-orb orb-1"></div>
   <div class="bg-orb orb-2"></div>
 
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" /></div>
-      <span>LEYECO III</span>
-    </div>
-    <button type="button" class="icon-btn" id="themeToggle">Theme</button>
-  </header>
-
   <main class="fp-wrapper">
     <section class="fp-card">
-      <div class="fp-header">
+      <div class="fp-header fp-brand-header">
+        <img class="fp-card-logo" src="../../assets/leyeco-logo.webp" alt="LEYECO III Logo" />
         <h1>Forgot Password</h1>
       </div>
 
@@ -82,11 +75,14 @@
       </form>
 
       <p class="switch-hint">
-        Remembered your password? <a href="./index.html">Back to Sign In</a>
+        <a href="./index.html">Back to Sign In</a>
       </p>
     </section>
   </main>
 
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
   <script src="../../js/shared/auth_crypto.js"></script>
   <script src="../../js/auth/forgot_pass.js"></script>
 </body>

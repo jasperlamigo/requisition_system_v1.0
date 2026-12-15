@@ -13,9 +13,11 @@ $input = readJsonInput();
 
 $userId = (int) ($input['user_id'] ?? 0);
 $status = strtolower(trim((string) ($input['status'] ?? '')));
-$hasRoleField = array_key_exists('role', $input);
-$role = trim((string) ($input['role'] ?? ''));
-$note = mb_substr(trim((string) ($input['note'] ?? '')), 0, 250);
+$hasRoleField          = array_key_exists('role', $input);
+$role                  = trim((string) ($input['role'] ?? ''));
+$hasSecondaryRoleField = array_key_exists('secondary_role', $input);
+$secondaryRole         = trim((string) ($input['secondary_role'] ?? ''));
+$note                  = mb_substr(trim((string) ($input['note'] ?? '')), 0, 250);
 
 $allowedStatuses = ['pending', 'active', 'deactivated', 'rejected', 'inactive'];
 if ($userId <= 0 || !in_array($status, $allowedStatuses, true)) {
@@ -29,7 +31,7 @@ if ($userId === (int) $admin['id'] && $status !== 'active') {
 try {
     $pdo = getDbConnection();
 
-    $find = $pdo->prepare('SELECT id, full_name, email, department, gender, role, status FROM users WHERE id = :id LIMIT 1');
+    $find = $pdo->prepare('SELECT id, full_name, email, department, gender, role, secondary_role, status FROM users WHERE id = :id LIMIT 1');
     $find->execute([':id' => $userId]);
     $target = $find->fetch();
     if (!$target) {
@@ -37,15 +39,20 @@ try {
     }
 
     $effectiveRole = $hasRoleField && $role !== '' ? $role : (string) $target['role'];
+    $effectiveSecondaryRole = $hasSecondaryRoleField ? $secondaryRole : (string) ($target['secondary_role'] ?? '');
+    if ($effectiveSecondaryRole === $effectiveRole) {
+        $effectiveSecondaryRole = '';
+    }
     if ($status === 'active' && $effectiveRole === '') {
         jsonResponse(['success' => false, 'error' => 'Please select a system role before activating this account.'], 400);
     }
 
-    $upd = $pdo->prepare('UPDATE users SET role = :role, status = :status WHERE id = :id');
+    $upd = $pdo->prepare('UPDATE users SET role = :role, secondary_role = :sec_role, status = :status WHERE id = :id');
     $upd->execute([
-        ':role'   => $effectiveRole,
-        ':status' => $status,
-        ':id'     => $userId,
+        ':role'     => $effectiveRole,
+        ':sec_role' => $effectiveSecondaryRole,
+        ':status'   => $status,
+        ':id'       => $userId,
     ]);
 
     $statusChanged = $target['status'] !== $status;

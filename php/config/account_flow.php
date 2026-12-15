@@ -22,16 +22,10 @@ function assignableRoles(): array
     return [
         'Requestor',
         'Department Head',
-        'Warehouse Section Head',
-        'Budget Officer',
-        'Auditor',
-        'General Manager',
-        'Approvals Queue',
-        'BAC Secretary',
-        'BAC Member',
-        'BAC Chairperson',
-        'Purchaser',
         'Warehouse Head',
+        'Budget Officer',
+        'Internal Auditor',
+        'General Manager',
     ];
 }
 

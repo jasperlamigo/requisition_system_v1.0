@@ -977,9 +977,9 @@
 
   async function apiPost(endpoint, payload) {
     try {
-      const res = await fetch(`../../php/api/${endpoint}`, {
+      const route = `api/${String(endpoint || '').replace(/\.php$/i, '')}`;
+      const res = await global.LeyecoData.fetch(route, {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -1004,9 +1004,8 @@
     if (syncPromise) return syncPromise;
     syncPromise = (async () => {
       try {
-        const res = await fetch('../../php/api/state.php', {
+        const res = await global.LeyecoData.fetch('api/state', {
           method: 'GET',
-          credentials: 'same-origin',
           cache: 'no-store',
         });
         const ct = res.headers.get('content-type') || '';
@@ -1190,12 +1189,21 @@
       remarks: (item.remarks || '').trim(),
     }));
 
+    let currentUser = null;
+    try {
+      currentUser = JSON.parse(localStorage.getItem('leyeco_current_user') || 'null');
+    } catch (e) {
+      currentUser = null;
+    }
+
     const newReq = {
       id: Date.now(),
       rf_control_no: rfControlNo,
       date: formatDateOnly(),
       department,
       requestor: requestorName,
+      requestor_email: currentUser?.email || '',
+      created_by_id: currentUser?.id || null,
       submitted_by_role: submittedByRole || null,
       purpose,
       current_stage: 'Department Head',

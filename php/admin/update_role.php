@@ -10,8 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $admin = requireAuth(['Admin']);
 $input = readJsonInput();
 
-$userId = (int) ($input['user_id'] ?? 0);
-$role   = trim((string) ($input['role'] ?? ''));
+$userId        = (int) ($input['user_id'] ?? 0);
+$role          = trim((string) ($input['role'] ?? ''));
+$secondaryRole = trim((string) ($input['secondary_role'] ?? ''));
+if ($secondaryRole === $role) {
+    $secondaryRole = '';
+}
 
 if ($userId <= 0 || $role === '') {
     jsonResponse(['success' => false, 'error' => 'Valid user ID and role are required.'], 400);
@@ -31,10 +35,11 @@ try {
         jsonResponse(['success' => false, 'error' => 'User account not found.'], 404);
     }
 
-    $upd = $pdo->prepare('UPDATE users SET role = :role WHERE id = :id');
+    $upd = $pdo->prepare('UPDATE users SET role = :role, secondary_role = :sec_role WHERE id = :id');
     $upd->execute([
-        ':role' => $role,
-        ':id'   => $userId,
+        ':role'     => $role,
+        ':sec_role' => $secondaryRole,
+        ':id'       => $userId,
     ]);
 
     $syncSig = $pdo->prepare(

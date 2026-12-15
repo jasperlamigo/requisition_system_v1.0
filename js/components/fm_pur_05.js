@@ -130,18 +130,15 @@
           </div>
 
           <div class="fm-sig-stage">
-            ${
-              sigUrl
-                ? `<img class="fm-sig-overlay" src="${sigUrl}" alt="Signature of ${escapeHtml(printedName || meta.stageName)}" />`
-                : ''
-            }
+            <div class="fm-sig-ink-slot">
+              ${
+                sigUrl
+                  ? `<img class="fm-sig-overlay" src="${sigUrl}" alt="Signature of ${escapeHtml(printedName || meta.stageName)}" />`
+                  : ''
+              }
+            </div>
             <div class="fm-sig-name">${escapeHtml(printedName || '______________________')}</div>
             <div class="fm-sig-role">${escapeHtml(roleLabel)}</div>
-            ${
-              slot.signed_at
-                ? `<div class="fm-sig-date">${slotStatus === 'disapproved' ? 'Returned' : 'Signed'}: ${escapeHtml(slot.signed_at)}</div>`
-                : ''
-            }
           </div>
         </div>
       `;
@@ -152,12 +149,11 @@
         <article class="fm-pur-05-sheet" aria-label="Official Requisition Form FM-PUR-05">
           <div class="fm-header">
             <div class="fm-logo-badge" aria-hidden="true">
-              <img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" />
+              <img src="../../assets/leyeco-logo.webp" alt="LEYECO III Logo" />
             </div>
 
             <div class="fm-title-block">
               <h2 class="fm-coop-name">LEYTE III ELECTRIC COOPERATIVE INC.</h2>
-              <div class="fm-coop-sub">Tunga, Leyte &bull; Digital Requisition Operations</div>
               <div class="fm-doc-title">REQUISITION FORM</div>
             </div>
 
@@ -178,9 +174,6 @@
               <span>Department:</span>
               <strong>${escapeHtml(requisitionObj.department || '-')}</strong>
             </div>
-            <span class="fm-status-chip ${statusClass}">
-              ${escapeHtml(statusText)} &bull; ${escapeHtml(requisitionObj.current_stage || '')}
-            </span>
           </div>
 
           <table class="fm-items-table">
@@ -206,11 +199,6 @@
 
           <div class="fm-sig-grid">
             ${signatoryBoxesHtml}
-          </div>
-
-          <div class="fm-footer">
-            <span>FM-PUR-05 | 01 | 07-16-18</span>
-            <span>Live Electronic Signatory Record</span>
           </div>
         </article>
       </div>

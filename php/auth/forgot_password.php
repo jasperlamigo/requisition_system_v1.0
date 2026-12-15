@@ -17,12 +17,19 @@ if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
 try {
     $pdo = getDbConnection();
-    $stmt = $pdo->prepare('SELECT id, full_name, email FROM users WHERE email = :email LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, full_name, email, status, role FROM users WHERE email = :email LIMIT 1');
     $stmt->execute([':email' => $email]);
     $user = $stmt->fetch();
 
     if (!$user) {
         jsonResponse(['success' => false, 'error' => 'No account found for that email address.'], 404);
+    }
+
+    if (($user['status'] ?? '') !== 'active' || trim((string) ($user['role'] ?? '')) === '') {
+        jsonResponse([
+            'success' => false,
+            'error'   => 'This account is not active. Password reset is only available for active accounts.',
+        ], 403);
     }
 
     // Throttle: one reset email per minute per account (prevents mailbox flooding)

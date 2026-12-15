@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
-  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/leyeco-logo.webp" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.webp" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Department Head Approval Portal — LEYECO III Requisition System</title>
   <link rel="stylesheet" href="../../css/theme.css" />
@@ -19,8 +19,14 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge"><img src="../../assets/leyeco-logo.png" alt="LEYECO III" /></div>
-      <div class="brand-title">LEYECO III</div>
+      <div class="brand-badge"><img src="../../assets/leyeco-logo.webp" alt="LEYECO III" /></div>
+      <div class="brand-lockup" aria-label="LEYECO 3 — Leyte III Electric Cooperative, Inc.">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">LEYECO</span>
+          <span class="brand-coop-bar">LEYTE III ELECTRIC COOPERATIVE, INC.</span>
+        </div>
+        <img class="brand-bolt-3" src="../../assets/leyeco-bolt3.svg" alt="3" />
+      </div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -28,88 +34,45 @@
 
   <div class="app-layout layout-single-col">
     <main class="main-content">
-      <div class="workspace-toolbar no-print" id="approverPageHeader">
+      <div class="workspace-toolbar req-top-nav-bar no-print" id="approverPageHeader">
         <button type="button" id="simulateFirstLoginBtn" class="sim-toggle-btn" title="Toggle First-Login Specimen Setup">
           🧪 Simulate First Login
         </button>
 
-        <div class="burger-menu-wrap" id="burgerMenuWrap">
-          <button type="button" id="approverBurgerBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+        <button type="button" class="menu-option-card req-top-tab active" data-view="awaiting">
+          <strong>Approver Queue</strong>
+          <span class="pill-count" id="menuAwaitingCount">0</span>
+        </button>
 
-          <div id="viewMenu" class="menu-dropdown-card" role="menu">
+        <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
+          <strong>Approver History</strong>
+          <span class="pill-count" id="menuApproverHistoryCount">0</span>
+        </button>
 
-        <div class="menu-section-block">
-          <div class="menu-section-heading">Approver Duties &mdash; Staff Requests</div>
-          <div class="menu-hub-grid">
-            <button type="button" class="menu-option-card" data-view="awaiting">
-              <div class="menu-option-top">
-                <strong>Approver Queue</strong>
-                <span class="pill-count" id="menuAwaitingCount">0</span>
-              </div>
-              <small>Requests from staff awaiting Department Head signature on FM-PUR-05.</small>
-            </button>
+        <button type="button" class="menu-option-card req-top-tab" data-view="create">
+          <strong>Create Requisition</strong>
+          <span class="menu-badge" style="display:inline-flex;align-items:center;padding:0.2rem 0.4rem;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+        </button>
 
-            <button type="button" class="menu-option-card" data-view="approver-history">
-              <div class="menu-option-top">
-                <strong>Approver History</strong>
-                <span class="pill-count" id="menuApproverHistoryCount">0</span>
-              </div>
-              <small>Staff requisitions awaiting review, approved &amp; signed, or returned by Dept Head.</small>
-            </button>
-          </div>
-        </div>
+        <button type="button" class="menu-option-card req-top-tab" data-view="my-pending">
+          <strong>Pending Approval</strong>
+          <span class="pill-count" id="menuMyPendingCount">0</span>
+        </button>
 
-        <div class="menu-section-block">
-          <div class="menu-section-heading">My Requisitions &mdash; Self-Service</div>
-          <div class="menu-hub-grid">
-            <button type="button" class="menu-option-card" data-view="create">
-              <div class="menu-option-top">
-                <strong>Create Requisition</strong>
-                <span class="menu-badge">FM-PUR-05</span>
-              </div>
-              <small>Open the Official Requisition Form with live e-signature pad.</small>
-            </button>
+        <button type="button" class="menu-option-card req-top-tab" data-view="my-returned">
+          <strong>Returned</strong>
+          <span class="pill-count warn" id="menuMyReturnedCount">0</span>
+        </button>
 
-            <button type="button" class="menu-option-card" data-view="my-pending">
-              <div class="menu-option-top">
-                <strong>Pending Approval</strong>
-                <span class="pill-count" id="menuMyPendingCount">0</span>
-              </div>
-              <small>Track your own submitted requests awaiting next approvers.</small>
-            </button>
+        <button type="button" class="menu-option-card req-top-tab" data-view="my-approved">
+          <strong>Approved</strong>
+          <span class="pill-count success" id="menuMyApprovedCount">0</span>
+        </button>
 
-            <button type="button" class="menu-option-card" data-view="my-returned">
-              <div class="menu-option-top">
-                <strong>Returned / Disapproved</strong>
-                <span class="pill-count warn" id="menuMyReturnedCount">0</span>
-              </div>
-              <small>Inspect approver remarks on your returned requisitions.</small>
-            </button>
-
-            <button type="button" class="menu-option-card" data-view="my-approved">
-              <div class="menu-option-top">
-                <strong>Approved / Ready for BAC</strong>
-                <span class="pill-count success" id="menuMyApprovedCount">0</span>
-              </div>
-              <small>View your own requisitions cleared by the General Manager.</small>
-            </button>
-
-            <button type="button" class="menu-option-card" data-view="req-history">
-              <div class="menu-option-top">
-                <strong>Requisition History</strong>
-                <span class="pill-count" id="menuReqHistoryCount">0</span>
-              </div>
-              <small>Complete history of FM-PUR-05 requisitions you submitted.</small>
-            </button>
-          </div>
-        </div>
-
-        <div class="chain-note">
-          <strong>Stage 1 of 5 • Routing</strong>
-          <p>Approve &amp; Sign places your signature under <strong>Recommending Approval</strong> on FM-PUR-05 and forwards to <strong>Warehouse Section Head</strong>.</p>
-        </div>
-          </div>
-        </div>
+        <button type="button" class="menu-option-card req-top-tab" data-view="req-history">
+          <strong>Requisition History</strong>
+          <span class="pill-count" id="menuReqHistoryCount">0</span>
+        </button>
       </div>
 
       <div id="approverBanner" class="alert-banner hidden"></div>
@@ -119,7 +82,6 @@
         <div class="panel-head">
           <div>
             <h2>Approver Queue &mdash; Awaiting Dept Head</h2>
-            <span class="panel-hint">Click Inspect FM-PUR-05 to review staff requests and affix your signature</span>
           </div>
           <input
             type="text"
@@ -154,7 +116,7 @@
           </div>
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="ghost-3d-btn">Print FM-PUR-05</button>
-            <button type="button" id="closeReviewBtn" class="ghost-3d-btn">Back</button>
+            <button type="button" id="closeReviewBtn" class="ghost-3d-btn" aria-label="Close" title="Close">&#10005;</button>
           </div>
         </div>
 
@@ -187,7 +149,6 @@
         <div class="panel-head">
           <div>
             <h2>Approver History &mdash; Staff Requisitions</h2>
-            <span class="panel-hint">Staff requests awaiting endorsement, approved &amp; signed, or returned by Department Head</span>
           </div>
           <div class="panel-head-controls">
             <input
@@ -225,9 +186,7 @@
       <section id="viewCreateRequisition" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <span class="eyebrow">Self-Service Request • FM-PUR-05</span>
-            <h2>Create Official Requisition Form (FM-PUR-05)</h2>
-            <span class="panel-hint">Submit your own requisition using your Department Head account without switching accounts</span>
+            <h2>Create Requisition Form</h2>
           </div>
         </div>
 
@@ -236,28 +195,24 @@
         <form id="approverReqForm" class="req-form">
           <div class="form-grid-2">
             <div class="field-group">
-              <label for="approverReqName">Requested By (Printed Name)</label>
+              <label for="approverReqName">Name</label>
               <input type="text" id="approverReqName" placeholder="Approver Full Name" required />
             </div>
 
             <div class="field-group">
-              <label for="approverReqDept">Requesting Department</label>
+              <label for="approverReqDept">Department</label>
               <select id="approverReqDept" required>
                 <option value="">-- Select Department --</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Finance">Finance</option>
-                <option value="Finance / Internal Audit">Finance / Internal Audit</option>
-                <option value="IT">IT</option>
-                <option value="Procurement">Procurement</option>
-                <option value="Warehouse">Warehouse</option>
-                <option value="BAC">BAC</option>
-                <option value="Administration">Administration</option>
+                <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                <option value="OGM (OFFICE OF THE GENERAL SERVICES)">OGM (OFFICE OF THE GENERAL SERVICES)</option>
               </select>
             </div>
           </div>
 
           <div class="field-group">
-            <label for="approverReqPurpose">Purpose / Justification</label>
+            <label for="approverReqPurpose">Purpose</label>
             <textarea
               id="approverReqPurpose"
               rows="2"
@@ -269,14 +224,14 @@
           <div class="items-block">
             <div class="items-head">
               <strong>Requisition Items</strong>
-              <button type="button" id="approverAddItemBtn" class="ghost-3d-btn">+ Add Item</button>
+              <button type="button" id="approverAddItemBtn" class="ghost-3d-btn" aria-label="Add Item" title="Add Item">+</button>
             </div>
 
             <div class="table-wrap">
               <table class="data-table items-table">
                 <thead>
                   <tr>
-                    <th>Description / Specifications</th>
+                    <th>Description</th>
                     <th>Unit</th>
                     <th>Qty</th>
                     <th>Est. Unit Cost</th>
@@ -287,11 +242,11 @@
                 </thead>
                 <tbody id="approverItemsBody">
                   <tr class="item-row">
-                    <td><input type="text" class="item-desc" placeholder="e.g., Bond Paper A4 / Conductor Wire" required /></td>
+                    <td><textarea class="item-desc" rows="1" placeholder="e.g., Bond Paper A4 / Conductor Wire" required></textarea></td>
                     <td><input type="text" class="item-unit" placeholder="ream / pc / box" required /></td>
                     <td><input type="number" class="item-qty" min="1" value="1" required /></td>
                     <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
-                    <td><input type="text" class="item-remarks" placeholder="Optional note" /></td>
+                    <td><textarea class="item-remarks" rows="1" placeholder="Optional note"></textarea></td>
                     <td class="item-subtotal">&#8369;0.00</td>
                     <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
                   </tr>
@@ -300,7 +255,7 @@
             </div>
 
             <div class="total-bar">
-              <span>Estimated Total:</span>
+              <span>Total:</span>
               <strong id="approverReqGrandTotal">&#8369;0.00</strong>
             </div>
           </div>
@@ -308,17 +263,31 @@
           <div class="req-sig-block">
             <div class="req-sig-head">
               <div>
-                <strong>Requested By — Live E-Signature (Required)</strong>
-                <small>Your signature will appear directly above your name on FM-PUR-05</small>
+                <strong>Signature</strong>
               </div>
-              <button type="button" id="approverClearReqSigBtn" class="ghost-3d-btn">Clear Signature</button>
+              <button type="button" id="approverClearReqSigBtn" class="ghost-3d-btn" aria-label="Clear Signature" title="Clear Signature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path><path d="M6 11l7 7"></path></svg></button>
             </div>
-            <canvas id="approverReqSigCanvas" class="req-sig-canvas"></canvas>
+            <div class="req-sig-split">
+              <div class="req-sig-pad-card">
+                <canvas id="approverReqSigCanvas" class="req-sig-canvas"></canvas>
+              </div>
+
+              <div id="approverLiveReqSigPreviewBox" class="req-sig-preview-card">
+                <div class="req-sig-preview-label">Live View</div>
+                <div class="fm-sig-stage">
+                  <div class="fm-sig-ink-slot">
+                    <img id="approverLiveReqSigPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                  </div>
+                  <div class="fm-sig-name" id="approverLiveReqSigPreviewName">STAFF REQUESTOR</div>
+                  <div class="fm-sig-role">Signature Over Printed Name</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="form-actions">
-            <button type="button" id="approverResetFormBtn" class="ghost-3d-btn">Clear Form</button>
-            <button type="submit" class="primary-3d-btn">Submit</button>
+            <button type="button" id="approverResetFormBtn" class="ghost-3d-btn" aria-label="Clear Form" title="Clear Form"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+            <button type="submit" class="primary-3d-btn" aria-label="Submit" title="Submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
           </div>
         </form>
       </section>
@@ -327,8 +296,7 @@
       <section id="viewMyTracker" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History (My Submissions)</h2>
-            <span class="panel-hint" id="myTrackerHint">Complete history of FM-PUR-05 requisitions submitted using your account</span>
+            <h2 id="myTrackerTitle">Requisition History</h2>
           </div>
           <div class="panel-head-controls">
             <input
@@ -386,7 +354,7 @@
       </div>
 
       <div class="sig-modal-footer">
-        <button type="button" id="cancelFirstLoginBtn" class="ghost-3d-btn">Back</button>
+        <button type="button" id="cancelFirstLoginBtn" class="ghost-3d-btn" aria-label="Close" title="Close">&#10005;</button>
         <button type="button" id="clearFirstSigBtn" class="ghost-3d-btn">Clear</button>
         <button type="button" id="registerFirstSigBtn" class="primary-3d-btn">Register Official Signature</button>
       </div>
@@ -417,7 +385,7 @@
 
       <div class="sig-modal-footer">
         <button type="button" id="clearLiveSigBtn" class="ghost-3d-btn">Clear</button>
-        <button type="button" id="cancelLiveSigBtn" class="ghost-3d-btn">Back</button>
+        <button type="button" id="cancelLiveSigBtn" class="ghost-3d-btn" aria-label="Close" title="Close">&#10005;</button>
         <button type="button" id="confirmLiveSigBtn" class="primary-3d-btn">Confirm &amp; Sign</button>
       </div>
     </div>
@@ -428,20 +396,20 @@
     <div class="sig-modal-card" style="max-width: 1020px; width: 96%;">
       <div class="sig-modal-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
         <div>
-          <span class="eyebrow">Official Requisition Form</span>
-          <h3 id="fmPreviewTitle">FM-PUR-05</h3>
           <p id="fmPreviewSubtitle">Live FM-PUR-05 signature &amp; routing snapshot</p>
         </div>
         <div class="review-head-actions">
           <button type="button" id="printFmPreviewBtn" class="ghost-3d-btn">Print FM-PUR-05</button>
-          <button type="button" id="closeFmPreviewBtn" class="ghost-3d-btn">Back</button>
+          <button type="button" id="closeFmPreviewBtn" class="ghost-3d-btn" aria-label="Close" title="Close">&#10005;</button>
         </div>
       </div>
       <div id="fmPreviewContainer" class="fm-review-wrapper" style="max-height:66vh;overflow:auto;"></div>
-      <div id="fmPreviewRemarksBox" class="fm-remarks-summary hidden"></div>
     </div>
   </div>
 
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
   <script src="../../js/shared/requisition_store.js"></script>
   <script src="../../js/components/fm_pur_05.js"></script>
   <script src="../../js/components/user_popover.js"></script>

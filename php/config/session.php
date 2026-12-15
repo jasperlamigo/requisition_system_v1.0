@@ -31,17 +31,13 @@ function roleRedirectPath(string $role): string
 {
     $norm = strtolower(trim($role));
     return match ($norm) {
-        'admin', 'super_admin'                                               => '../admin/dashboard.html',
-        'department head', 'approver'                                        => '../approvals/dept_head.html',
-        'warehouse section head'                                             => '../approvals/warehouse_check.html',
-        'budget officer'                                                     => '../approvals/budget_officer.html',
-        'auditor'                                                            => '../approvals/auditor.html',
-        'general manager'                                                    => '../approvals/general_manager.html',
-        'approvals queue'                                                    => '../approvals/queue.html',
-        'bac secretary', 'bac member', 'bac member 2', 'bac chairperson'     => '../bac/canvassing.html',
-        'purchaser'                                                          => '../procurement/po_hub.html',
-        'warehouse head'                                                     => '../warehouse/receiving.html',
-        default                                                              => '../requestor/dashboard.html',
+        'admin', 'super_admin'                                => '../admin/dashboard.html',
+        'department head', 'depthead', 'approver'             => '../approvals/dept_head.html',
+        'warehouse head', 'warehouse section head', 'warehousecheck' => '../approvals/warehouse_check.html',
+        'budget officer', 'budget'                            => '../approvals/budget_officer.html',
+        'internal auditor', 'auditor'                         => '../approvals/auditor.html',
+        'general manager', 'gm'                               => '../approvals/general_manager.html',
+        default                                               => '../requestor/dashboard.html',
     };
 }
 
@@ -59,7 +55,7 @@ function getAuthenticatedUser(?PDO $pdo = null): ?array
 
     $pdo = $pdo ?? getDbConnection();
     $stmt = $pdo->prepare(
-        'SELECT id, full_name, email, department, gender, role, status, avatar_data_url
+        'SELECT id, full_name, email, department, gender, role, secondary_role, status, avatar_data_url
          FROM users
          WHERE id = :id
          LIMIT 1'
@@ -73,14 +69,15 @@ function getAuthenticatedUser(?PDO $pdo = null): ?array
     }
 
     $sessionUser = [
-        'id'            => (int) $row['id'],
-        'full_name'     => $row['full_name'],
-        'email'         => $row['email'],
-        'department'    => $row['department'],
-        'gender'        => $row['gender'] ?: 'male',
-        'role'          => $row['role'],
-        'status'        => $row['status'],
-        'avatarDataUrl' => $row['avatar_data_url'] ?: null,
+        'id'             => (int) $row['id'],
+        'full_name'      => $row['full_name'],
+        'email'          => $row['email'],
+        'department'     => $row['department'],
+        'gender'         => $row['gender'] ?: 'male',
+        'role'           => $row['role'],
+        'secondary_role' => (string) ($row['secondary_role'] ?? ''),
+        'status'         => $row['status'],
+        'avatarDataUrl'  => $row['avatar_data_url'] ?: null,
     ];
 
     $_SESSION['user'] = $sessionUser;
@@ -105,10 +102,25 @@ function requireAuth(array $allowedRoles = []): array
     }
 
     if (!empty($allowedRoles)) {
-        $userRoleNorm = strtolower(trim((string) $user['role']));
+        $userRolesNorm = array_filter([
+            strtolower(trim((string) ($user['role'] ?? ''))),
+            strtolower(trim((string) ($user['secondary_role'] ?? ''))),
+        ]);
+        // Normalize aliases (Internal Auditor <-> Auditor, Warehouse Head <-> Warehouse Section Head)
+        $expandRole = static function (string $r): array {
+            if ($r === 'internal auditor' || $r === 'auditor') return ['internal auditor', 'auditor'];
+            if ($r === 'warehouse head' || $r === 'warehouse section head') return ['warehouse head', 'warehouse section head'];
+            return [$r];
+        };
+        $expandedUserRoles = [];
+        foreach ($userRolesNorm as $ur) {
+            foreach ($expandRole($ur) as $ex) {
+                $expandedUserRoles[] = $ex;
+            }
+        }
         $matched = false;
         foreach ($allowedRoles as $allowed) {
-            if (strtolower(trim($allowed)) === $userRoleNorm) {
+            if (in_array(strtolower(trim($allowed)), $expandedUserRoles, true)) {
                 $matched = true;
                 break;
             }

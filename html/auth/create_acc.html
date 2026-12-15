@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
-  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/leyeco-logo.webp" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.webp" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>LEYECO III — Create Account</title>
   <link rel="stylesheet" href="../../css/theme.css" />
@@ -20,13 +20,19 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.png" alt="LEYECO III Logo" /></div>
-      <div>LEYECO III</div>
+      <div class="brand-logo" title="LEYECO III"><img src="../../assets/leyeco-logo.webp" alt="LEYECO III Logo" /></div>
+      <div class="brand-lockup" aria-label="LEYECO 3 — Leyte III Electric Cooperative, Inc.">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">LEYECO</span>
+          <span class="brand-coop-bar">LEYTE III ELECTRIC COOPERATIVE, INC.</span>
+        </div>
+        <img class="brand-bolt-3" src="../../assets/leyeco-bolt3.svg" alt="3" />
+      </div>
     </div>
 
     <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">
       <span id="themeIcon">🌙</span>
-      <span id="themeLabel">Dark Mode</span>
+
     </button>
   </header>
 
@@ -50,13 +56,10 @@
               <label for="regDepartment">Department</label>
               <select id="regDepartment" required>
                 <option value="">-- Select Department --</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Finance">Finance</option>
-                <option value="IT">IT</option>
-                <option value="Procurement">Procurement</option>
-                <option value="Warehouse">Warehouse</option>
-                <option value="BAC">BAC</option>
-                <option value="Administration">Administration</option>
+                <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                <option value="OGM (OFFICE OF THE GENERAL SERVICES)">OGM (OFFICE OF THE GENERAL SERVICES)</option>
               </select>
             </div>
 
@@ -70,14 +73,37 @@
             </div>
           </div>
 
+          <div class="input-row">
+            <div class="input-group">
+              <label for="regRole">Primary Role</label>
+              <select id="regRole" required>
+                <option value="">-- Select Role --</option>
+                <option value="Requestor">Requestor</option>
+                <option value="Department Head">Department Head</option>
+                <option value="Warehouse Head">Warehouse Head</option>
+                <option value="Budget Officer">Budget Officer</option>
+                <option value="Internal Auditor">Internal Auditor</option>
+                <option value="General Manager">General Manager</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label for="regSecondaryRole">Secondary Role <small style="font-weight:500;color:var(--text-muted);">(Optional)</small></label>
+              <select id="regSecondaryRole">
+                <option value="">-- None (Single Role) --</option>
+                <option value="Requestor">Requestor</option>
+                <option value="Department Head">Department Head</option>
+                <option value="Warehouse Head">Warehouse Head</option>
+                <option value="Budget Officer">Budget Officer</option>
+                <option value="Internal Auditor">Internal Auditor</option>
+                <option value="General Manager">General Manager</option>
+              </select>
+            </div>
+          </div>
+
           <div class="input-group">
             <label for="regEmail">Email</label>
             <input type="email" id="regEmail" placeholder="juan@leyeco.com" required />
-          </div>
-
-          <div class="pending-status-notice" id="pendingStatusNotice" style="padding: 0.72rem 0.9rem; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); font-size: 0.8rem; line-height: 1.4; margin-bottom: 0.9rem;">
-            <strong>Initial Account Status: Pending Admin Approval / Deactivated</strong><br />
-            <span>Your account remains deactivated until an Administrator reviews, activates, and assigns your system role.</span>
           </div>
 
           <div class="input-row">
@@ -111,13 +137,16 @@
           <button type="submit" class="primary-btn">Register</button>
 
           <p class="switch-hint">
-            Already have an activated account? <a href="index.html">Back to Sign In</a>
+            <a href="index.html">Back to Sign In</a>
           </p>
         </form>
       </div>
     </section>
   </main>
 
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
   <script src="../../js/shared/auth_crypto.js"></script>
   <script src="../../js/auth/create_acc.js"></script>
 </body>

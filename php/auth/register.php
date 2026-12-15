@@ -12,8 +12,9 @@ $input      = readJsonInput();
 $fullName   = trim((string) ($input['full_name'] ?? $input['name'] ?? ''));
 $department = trim((string) ($input['department'] ?? ''));
 $rawGender  = strtolower(trim((string) ($input['gender'] ?? '')));
-$rawRole    = trim((string) ($input['role'] ?? ''));
-$email      = trim((string) ($input['email'] ?? ''));
+$rawRole          = trim((string) ($input['role'] ?? ''));
+$rawSecondaryRole = trim((string) ($input['secondary_role'] ?? ''));
+$email            = trim((string) ($input['email'] ?? ''));
 $password   = (string) ($input['password'] ?? '');
 
 if ($fullName === '' || $department === '' || $rawGender === '' || $email === '' || $password === '') {
@@ -32,13 +33,30 @@ if (strlen($password) < 6) {
     jsonResponse(['success' => false, 'error' => 'Password must be at least 6 characters.'], 400);
 }
 
-// Keep role empty on self-registration so Administrator explicitly assigns & activates it
+// Allow ONLY the 6 FM-PUR-05 workflow roles (exclude Admin from public self-registration)
 $roleMap = [
-    'requester'   => 'Requestor',
-    'approver'    => 'Department Head',
-    'super_admin' => 'Admin',
+    'requestor'              => 'Requestor',
+    'requester'              => 'Requestor',
+    'depthead'               => 'Department Head',
+    'department head'        => 'Department Head',
+    'approver'               => 'Department Head',
+    'warehouse'              => 'Warehouse Head',
+    'warehouse head'         => 'Warehouse Head',
+    'warehousecheck'         => 'Warehouse Head',
+    'warehouse section head' => 'Warehouse Head',
+    'budget'                 => 'Budget Officer',
+    'budget officer'         => 'Budget Officer',
+    'auditor'                => 'Internal Auditor',
+    'internal auditor'       => 'Internal Auditor',
+    'gm'                     => 'General Manager',
+    'general manager'        => 'General Manager',
 ];
-$role = $rawRole !== '' ? ($roleMap[strtolower($rawRole)] ?? $rawRole) : '';
+$normRole = strtolower(trim($rawRole));
+$role = $normRole !== '' && isset($roleMap[$normRole]) ? $roleMap[$normRole] : '';
+$normSec = strtolower(trim($rawSecondaryRole));
+$secondaryRole = ($normSec !== '' && isset($roleMap[$normSec]) && $roleMap[$normSec] !== $role)
+    ? $roleMap[$normSec]
+    : '';
 
 try {
     $pdo = getDbConnection();
@@ -52,17 +70,18 @@ try {
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
     $stmt = $pdo->prepare(
-        'INSERT INTO users (full_name, email, password_hash, department, gender, role, status)
-         VALUES (:full_name, :email, :password_hash, :department, :gender, :role, :status)'
+        'INSERT INTO users (full_name, email, password_hash, department, gender, role, secondary_role, status)
+         VALUES (:full_name, :email, :password_hash, :department, :gender, :role, :secondary_role, :status)'
     );
     $stmt->execute([
-        ':full_name'     => $fullName,
-        ':email'         => $email,
-        ':password_hash' => $passwordHash,
-        ':department'    => $department,
-        ':gender'        => $rawGender,
-        ':role'          => $role,
-        ':status'        => 'pending',
+        ':full_name'      => $fullName,
+        ':email'          => $email,
+        ':password_hash'  => $passwordHash,
+        ':department'     => $department,
+        ':gender'         => $rawGender,
+        ':role'           => $role,
+        ':secondary_role' => $secondaryRole,
+        ':status'         => 'pending',
     ]);
     $userId = (int) $pdo->lastInsertId();
 

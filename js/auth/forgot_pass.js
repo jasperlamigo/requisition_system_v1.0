@@ -63,7 +63,10 @@ function applyTheme(theme) {
   localStorage.setItem('theme', normalized);
 
   if (themeToggle) {
-    themeToggle.textContent = normalized === 'light' ? '🌞 Light Mode' : '🌙 Dark Mode';
+    themeToggle.textContent = normalized === 'dark' ? '☀️' : '🌙';
+    const label = normalized === 'dark' ? 'Light Mode' : 'Dark Mode';
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.setAttribute('title', label);
   }
 }
 
@@ -160,9 +163,8 @@ if (requestCodeForm) {
     setButtonLoading(sendCodeBtn, true, 'Sending...', 'Send Reset Code');
 
     try {
-      const res = await fetch('../../php/auth/forgot_password.php', {
+      const res = await window.LeyecoData.fetch('auth/forgot_password', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
@@ -263,9 +265,8 @@ if (resetPassForm) {
     setButtonLoading(resetPassBtn, true, 'Updating...', 'Update Password');
 
     try {
-      const res = await fetch('../../php/auth/reset_password.php', {
+      const res = await window.LeyecoData.fetch('auth/reset_password', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: activeEmail,

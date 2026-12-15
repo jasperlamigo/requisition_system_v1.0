@@ -18,7 +18,7 @@ if ($email === '' || $password === '') {
 try {
     $pdo = getDbConnection();
     $stmt = $pdo->prepare(
-        'SELECT id, full_name, email, password_hash, department, gender, role, status, avatar_data_url
+        'SELECT id, full_name, email, password_hash, department, gender, role, secondary_role, status, avatar_data_url
          FROM users
          WHERE email = :email
          LIMIT 1'
@@ -72,14 +72,15 @@ try {
     session_regenerate_id(true);
 
     $sessionUser = [
-        'id'            => (int) $user['id'],
-        'full_name'     => $user['full_name'],
-        'email'         => $user['email'],
-        'department'    => $user['department'],
-        'gender'        => $user['gender'] ?: 'male',
-        'role'          => $user['role'],
-        'status'        => $user['status'],
-        'avatarDataUrl' => $user['avatar_data_url'] ?: null,
+        'id'             => (int) $user['id'],
+        'full_name'      => $user['full_name'],
+        'email'          => $user['email'],
+        'department'     => $user['department'],
+        'gender'         => $user['gender'] ?: 'male',
+        'role'           => $user['role'],
+        'secondary_role' => (string) ($user['secondary_role'] ?? ''),
+        'status'         => $user['status'],
+        'avatarDataUrl'  => $user['avatar_data_url'] ?: null,
     ];
 
     $_SESSION['user'] = $sessionUser;

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <link rel="icon" type="image/png" href="../../assets/leyeco-logo.png" />
-  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.png" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/leyeco-logo.webp" />
+  <link rel="apple-touch-icon" href="../../assets/leyeco-logo.webp" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Admin Dashboard — LEYECO III Requisition System</title>
   <link rel="stylesheet" href="../../css/theme.css" />
@@ -18,8 +18,14 @@
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge"><img src="../../assets/leyeco-logo.png" alt="LEYECO III" /></div>
-      <div class="brand-title">LEYECO III</div>
+      <div class="brand-badge"><img src="../../assets/leyeco-logo.webp" alt="LEYECO III" /></div>
+      <div class="brand-lockup" aria-label="LEYECO 3 — Leyte III Electric Cooperative, Inc.">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">LEYECO</span>
+          <span class="brand-coop-bar">LEYTE III ELECTRIC COOPERATIVE, INC.</span>
+        </div>
+        <img class="brand-bolt-3" src="../../assets/leyeco-bolt3.svg" alt="3" />
+      </div>
     </div>
 
     <div class="topbar-actions"></div>
@@ -29,63 +35,60 @@
     <!-- Main Workspace -->
     <main class="main-content">
       <!-- Compact Workspace Toolbar -->
-      <div class="workspace-toolbar no-print" id="adminPageHeader">
-        <button type="button" id="refreshAdminViewBtn" class="secondary-btn">Refresh</button>
-        <div class="burger-menu-wrap" id="burgerMenuWrap">
-          <button type="button" id="adminBurgerBtn" class="burger-menu-btn" aria-label="Toggle Menu" aria-haspopup="true" aria-expanded="false">&#9776; Menu</button>
+      <div class="workspace-toolbar req-top-nav-bar no-print" id="adminPageHeader">
 
-          <div id="adminMenuSection" class="menu-dropdown-card" role="menu">
-            <div class="menu-hub-grid">
-              <button type="button" class="menu-option-card" data-view="approvals">
+
+
+
+
+
+              <button type="button" class="menu-option-card req-top-tab active" data-view="approvals">
                 <div class="menu-option-top">
                   <strong>Account Approvals</strong>
                   <span class="pill-count" id="menuPendingUsersCount">0</span>
                 </div>
-                <small>Review newly registered staff accounts and assign initial system roles.</small>
+
               </button>
 
-              <button type="button" class="menu-option-card" data-view="active-users">
+              <button type="button" class="menu-option-card req-top-tab" data-view="active-users">
                 <div class="menu-option-top">
                   <strong>Active Users &amp; Roles</strong>
                   <span class="pill-count success" id="menuActiveUsersCount">0</span>
                 </div>
-                <small>Update staff roles and activate or deactivate portal accounts.</small>
+
               </button>
 
-              <button type="button" class="menu-option-card" data-view="requisitions">
+              <button type="button" class="menu-option-card req-top-tab" data-view="requisitions">
                 <div class="menu-option-top">
                   <strong>Requisition Pipeline</strong>
                   <span class="pill-count" id="menuPipelineCount">0</span>
                 </div>
-                <small>Monitor live FM-PUR-05 requisitions across all approval stages.</small>
+
               </button>
 
-              <button type="button" class="menu-option-card" data-view="sig-requests">
+              <button type="button" class="menu-option-card req-top-tab" data-view="sig-requests">
                 <div class="menu-option-top">
                   <strong>Pending Change Requests</strong>
                   <span class="pill-count warn" id="menuSigPendingCount">0</span>
                 </div>
-                <small>Review side-by-side signature or legal name change requests.</small>
+
               </button>
 
-              <button type="button" class="menu-option-card" data-view="sig-specimens">
+              <button type="button" class="menu-option-card req-top-tab" data-view="sig-specimens">
                 <div class="menu-option-top">
                   <strong>Active Approver Specimen Signatures</strong>
                   <span class="pill-count success" id="menuSigActiveCount">0</span>
                 </div>
-                <small>Inspect official specimen signatures currently authorized for approvals.</small>
+
               </button>
 
-              <button type="button" class="menu-option-card" data-view="sig-history">
+              <button type="button" class="menu-option-card req-top-tab" data-view="sig-history">
                 <div class="menu-option-top">
                   <strong>Audit History</strong>
                   <span class="pill-count" id="menuSigHistoryCount">0</span>
                 </div>
-                <small>Inspect immutable approver signature history and audit records.</small>
+
               </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div id="adminMessage" class="alert-banner hidden"></div>
@@ -95,7 +98,7 @@
         <div class="panel-head">
           <div>
             <h2>Pending Staff Registrations</h2>
-            <span class="panel-hint">Assign a system role before approving access</span>
+            <span class="panel-hint hidden"></span>
           </div>
           <div class="panel-head-controls">
             <input
@@ -106,12 +109,10 @@
             />
             <select id="pendingDeptFilter" class="filter-select">
               <option value="">All Departments</option>
-              <option value="Finance">Finance</option>
-              <option value="Engineering">Engineering</option>
-              <option value="Procurement">Procurement</option>
-              <option value="Warehouse">Warehouse</option>
-              <option value="BAC">BAC</option>
-              <option value="Administration">Administration</option>
+              <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+              <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+              <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+              <option value="OGM (OFFICE OF THE GENERAL SERVICES)">OGM (OFFICE OF THE GENERAL SERVICES)</option>
             </select>
           </div>
         </div>
@@ -142,7 +143,7 @@
         <div class="panel-head">
           <div>
             <h2>Active Users &amp; Roles Directory</h2>
-            <span class="panel-hint">Update role assignments or toggle portal activation status</span>
+
           </div>
           <div class="panel-head-controls">
             <input
@@ -153,12 +154,10 @@
             />
             <select id="managedDeptFilter" class="filter-select">
               <option value="">All Departments</option>
-              <option value="Finance">Finance</option>
-              <option value="Engineering">Engineering</option>
-              <option value="Procurement">Procurement</option>
-              <option value="Warehouse">Warehouse</option>
-              <option value="BAC">BAC</option>
-              <option value="Administration">Administration</option>
+              <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+              <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+              <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+              <option value="OGM (OFFICE OF THE GENERAL SERVICES)">OGM (OFFICE OF THE GENERAL SERVICES)</option>
             </select>
           </div>
         </div>
@@ -188,7 +187,7 @@
         <div class="panel-head">
           <div>
             <h2>All System Requisitions</h2>
-            <span class="panel-hint">Synced live via localStorage store</span>
+
           </div>
           <input
             type="text"
@@ -218,7 +217,7 @@
         <div class="panel-head">
           <div>
             <h2>Pending Signature / Name Change Requests</h2>
-            <span class="panel-hint">Compare current active signature vs. proposed new signature side-by-side</span>
+
           </div>
         </div>
         <div id="pendingSigRequestsContainer" class="sig-compare-list"></div>
@@ -229,7 +228,7 @@
         <div class="panel-head">
           <div>
             <h2>Active Approver Specimen Signatures</h2>
-            <span class="panel-hint">Official specimen signatures currently authorized for approvals</span>
+
           </div>
         </div>
         <div class="table-wrap">
@@ -252,7 +251,7 @@
         <div class="panel-head">
           <div>
             <h2>Approver Signature History &amp; Audit Log</h2>
-            <span class="panel-hint">Immutable history of registered, superseded, and archived specimens</span>
+
           </div>
           <input
             type="text"
@@ -279,6 +278,9 @@
     </main>
   </div>
 
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
   <script src="../../js/shared/requisition_store.js"></script>
   <script src="../../js/components/user_popover.js"></script>
   <script src="../../js/admin/dashboard.js"></script>

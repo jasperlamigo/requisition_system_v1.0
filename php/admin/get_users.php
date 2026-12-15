@@ -12,7 +12,7 @@ requireAuth(['Admin']);
 try {
     $pdo = getDbConnection();
     $stmt = $pdo->query(
-        "SELECT id, full_name, email, department, gender, role, status, created_at, last_login_at, decided_at, decided_by, decision_note
+        "SELECT id, full_name, email, department, gender, role, secondary_role, status, created_at, last_login_at, decided_at, decided_by, decision_note
          FROM users
          ORDER BY FIELD(status, 'pending', 'active', 'inactive', 'deactivated', 'rejected'), id DESC"
     );

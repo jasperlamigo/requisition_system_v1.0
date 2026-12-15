@@ -16,6 +16,24 @@ $fullName   = trim((string) ($input['full_name'] ?? $input['name'] ?? ''));
 $department = trim((string) ($input['department'] ?? ''));
 $rawGender  = strtolower(trim((string) ($input['gender'] ?? 'male')));
 $gender     = $rawGender === 'female' ? 'female' : 'male';
+$rawRole    = strtolower(trim((string) ($input['role'] ?? 'requestor')));
+$roleMap = [
+    'requestor'              => 'Requestor',
+    'requester'              => 'Requestor',
+    'depthead'               => 'Department Head',
+    'department head'        => 'Department Head',
+    'warehouse'              => 'Warehouse Head',
+    'warehouse head'         => 'Warehouse Head',
+    'warehousecheck'         => 'Warehouse Head',
+    'warehouse section head' => 'Warehouse Head',
+    'budget'                 => 'Budget Officer',
+    'budget officer'         => 'Budget Officer',
+    'auditor'                => 'Internal Auditor',
+    'internal auditor'       => 'Internal Auditor',
+    'gm'                     => 'General Manager',
+    'general manager'        => 'General Manager',
+];
+$requestedRole = $roleMap[$rawRole] ?? 'Requestor';
 
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     jsonResponse(['success' => false, 'error' => 'Please enter a valid email address.'], 400);
@@ -117,14 +135,14 @@ try {
     if ($fullName === '' || $department === '') {
         jsonResponse([
             'success' => false,
-            'error'   => 'No existing account found for this email. Fill in Full Name and Department to submit for Administrator approval.',
+            'error'   => 'No existing account found for this email. Please create an account first.',
         ], 404);
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $ins = $pdo->prepare(
         "INSERT INTO users (full_name, email, password_hash, department, gender, role, status)
-         VALUES (:name, :email, :hash, :dept, :gender, '', 'pending')"
+         VALUES (:name, :email, :hash, :dept, :gender, :role, 'pending')"
     );
     $ins->execute([
         ':name'   => $fullName,
@@ -132,6 +150,7 @@ try {
         ':hash'   => $hash,
         ':dept'   => $department,
         ':gender' => $gender,
+        ':role'   => $requestedRole,
     ]);
     $newUserId = (int) $pdo->lastInsertId();
 
@@ -150,7 +169,7 @@ try {
         'email'      => $email,
         'department' => $department,
         'gender'     => $gender,
-        'role'       => '',
+        'role'       => $requestedRole,
     ], $provider);
 
     jsonResponse([
